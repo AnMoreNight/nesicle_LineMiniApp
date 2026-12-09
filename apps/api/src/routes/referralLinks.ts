@@ -6,6 +6,7 @@ import type { ReferralLinkDto } from "@nesicle/shared";
 import { env } from "../env.js";
 import { requireAgreedReferrer } from "../lib/auth.js";
 import { serializeReferralLinkCase } from "../lib/serialize.js";
+import { openCaseWhere } from "../lib/caseAvailability.js";
 
 const createSchema = z.object({
   caseIds: z.array(z.string().min(1)).min(1, "案件を1件以上選択してください。"),
@@ -36,6 +37,8 @@ function toDto(
     createdAt: link.createdAt.toISOString(),
     cases: link.cases.map((rc) => serializeReferralLinkCase(rc.case)),
     referrerName,
+    // 取引条件⑧: デジタルギフトでの支払に対応しているか(初期リリースは銀行振込のみ)
+    digitalGiftEnabled: env.digitalGiftEnabled,
   };
 }
 
@@ -52,11 +55,11 @@ export default async function referralLinksRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? "入力内容を確認してください。" });
     }
     const cases = await prisma.case.findMany({
-      where: { id: { in: parsed.data.caseIds }, status: "PUBLISHED" },
+      where: { id: { in: parsed.data.caseIds }, ...openCaseWhere() },
       include: { company: true },
     });
     if (cases.length !== parsed.data.caseIds.length) {
-      return reply.code(400).send({ error: "選択された案件の一部が公開されていません。" });
+      return reply.code(400).send({ error: "選択された案件の一部が、公開されていないか掲載が終了しています。" });
     }
 
     const code = await createUniqueCode();

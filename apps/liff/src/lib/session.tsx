@@ -56,7 +56,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // 紹介URLを受け取った方(申込者)向けのページ(/r/...)はパートナーのログインを使わないため、
     // LIFFの初期化もログイン確認も行わない(LINEのログイン後の戻り先はルート"/"なので影響しない)。
-    if (window.location.pathname.startsWith("/r/")) {
+    // 広告主向けの成果確認ページ(/outcome/...、メールのリンクから開く)も同じ。
+    const path = window.location.pathname;
+    // 退会の完了画面(/withdrawn)も、ログインし直さない(開くと再登録になってしまうため)
+    if (path.startsWith("/r/") || path.startsWith("/outcome/") || path.startsWith("/withdrawn")) {
       setLoading(false);
       return;
     }

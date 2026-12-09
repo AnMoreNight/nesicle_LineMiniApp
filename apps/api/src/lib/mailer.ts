@@ -13,7 +13,10 @@ let client: SESv2Client | null = null;
 export async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
   if (!env.mailFrom) {
     console.log(`[mailer] (not configured, skipped) to=${to}: ${subject}`);
-    return false;
+    // ローカル開発では本文(リンク等)を確認できるようにする。本番のログには個人情報を残さない。
+    if (!env.isProduction) console.log(`[mailer] body:\n${text}`);
+    // MAIL_DEV_SINK=true のローカル環境では「送れた」ものとして扱う(送れた場合の動きを確かめるため)
+    return !env.isProduction && env.mailDevSink;
   }
   try {
     client ??= new SESv2Client({ region: env.awsRegion });

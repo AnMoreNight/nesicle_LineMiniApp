@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CaseSummaryDto } from "@nesicle/shared";
-import { MoneyText } from "./MoneyText";
+import { RewardText } from "./RewardText";
 import { card, btnSecondary } from "@/lib/ui";
 import clsx from "clsx";
 
@@ -37,8 +37,7 @@ export function CaseCard({
       <p className="mt-1 text-base leading-relaxed text-ink-muted">{item.summary}</p>
       <div className="mt-2.5">
         <p className="text-xs text-ink-muted">紹介報酬</p>
-        <MoneyText amount={item.rewardAmount} className="text-xl" />
-        {item.rewardLabel && <span className="ml-1 text-sm font-bold text-money">({item.rewardLabel})</span>}
+        <RewardText item={item} className="text-xl" />
       </div>
       <div className="mt-2.5 flex gap-2">
         <Link href={`/cases/${item.id}`} className={clsx(btnSecondary, "flex-1 !py-2 text-sm")}>

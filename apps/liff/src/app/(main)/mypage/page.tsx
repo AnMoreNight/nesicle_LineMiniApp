@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { BankAccountDto, ReferrerProfileDto } from "@nesicle/shared";
-import { BANK_ACCOUNT_TYPE_LABEL_JA } from "@nesicle/shared";
+import type { PayoutMethodDto, ReferrerProfileDto } from "@nesicle/shared";
+import { BANK_ACCOUNT_TYPE_LABEL_JA, PAYOUT_METHOD_LABEL_JA } from "@nesicle/shared";
 import { TopBar } from "@/components/TopBar";
 import { IconChevronRight } from "@/components/icons";
 import { ExternalLink } from "@/components/ExternalLink";
@@ -26,11 +26,20 @@ function Row({ href, title, value }: { href: string; title: string; value: strin
   );
 }
 
+function payoutMethodSummary(p: PayoutMethodDto | null): string {
+  if (!p?.method) return "未登録・タップして登録";
+  if (p.method === "DIGITAL_GIFT") return `${PAYOUT_METHOD_LABEL_JA.DIGITAL_GIFT} (${p.giftEmail})`;
+  const b = p.bankAccount;
+  return b
+    ? `${PAYOUT_METHOD_LABEL_JA.BANK_TRANSFER}: ${b.bankName} ${b.branchName} (${BANK_ACCOUNT_TYPE_LABEL_JA[b.accountType]})`
+    : PAYOUT_METHOD_LABEL_JA.BANK_TRANSFER;
+}
+
 export default function MyPage() {
   const { user, logout } = useSession();
   const router = useRouter();
   const { data: profile } = useApiGet<ReferrerProfileDto>("/api/me/profile");
-  const { data: bankAccount } = useApiGet<BankAccountDto>("/api/me/bank-account");
+  const { data: payout } = useApiGet<PayoutMethodDto>("/api/me/payout-method");
   const { data: consent } = useApiGet<{ agreed: boolean }>("/api/me/consent");
 
   return (
@@ -38,15 +47,7 @@ export default function MyPage() {
       <TopBar title="マイページ" subtitle={user?.displayName} />
       <main className="space-y-3 px-5 py-5">
         <Row href="/mypage/profile" title="プロフィール" value={profile?.fullName || "未登録・タップして登録"} />
-        <Row
-          href="/mypage/bank"
-          title="振込先口座"
-          value={
-            bankAccount
-              ? `${bankAccount.bankName} ${bankAccount.branchName} (${BANK_ACCOUNT_TYPE_LABEL_JA[bankAccount.accountType]})`
-              : "未登録・タップして登録"
-          }
-        />
+        <Row href="/mypage/payout" title="報酬の受取方法" value={payoutMethodSummary(payout)} />
 
         <div className={card}>
           <p className="text-sm text-ink-muted">利用規約への同意</p>
@@ -78,6 +79,10 @@ export default function MyPage() {
         >
           ログアウト
         </button>
+
+        <Link href="/mypage/withdraw" className="block pt-1 text-center text-xs text-ink-muted underline underline-offset-2">
+          退会について
+        </Link>
 
         <OperatorInfo className="pt-2" />
       </main>

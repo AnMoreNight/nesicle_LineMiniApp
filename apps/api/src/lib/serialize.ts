@@ -14,6 +14,10 @@ export function serializeCaseSummary(c: CaseWithCompany): CaseSummaryDto {
     rewardAmount: c.rewardAmount,
     status: c.status,
     companyName: c.company.name,
+    rewardType: c.rewardType,
+    rewardRateBp: c.rewardType === "PERCENTAGE" ? c.rewardRateBp : null,
+    rewardBaseLabel: c.rewardBaseLabel,
+    rewardBaseTaxMode: c.rewardBaseTaxMode,
   };
 }
 
@@ -50,6 +54,10 @@ export function serializeReferralLinkCase(c: CaseWithCompany): ReferralLinkCaseD
     eligibilityNotes: c.eligibilityNotes,
     ineligibleNotes: c.ineligibleNotes,
     rewardTimingNotes: c.rewardTimingNotes,
+    // DATE型は UTC 0時の Date で返るので、日付部分だけを渡す
+    listingEndDate: c.listingEndDate ? c.listingEndDate.toISOString().slice(0, 10) : null,
+    inspectionDeadline: c.inspectionDeadline,
+    approvalDays: c.approvalDays,
   };
 }
 

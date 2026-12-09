@@ -1,8 +1,10 @@
 import {
   CASE_STATUS_LABEL_JA,
+  OUTCOME_STATUS_LABEL_JA,
   PROGRESS_STATUS_LABEL_JA,
   REWARD_STATUS_LABEL_JA,
   type CaseStatus,
+  type OutcomeStatus,
   type ProgressStatus,
   type RewardStatus,
 } from "@nesicle/shared";
@@ -56,6 +58,24 @@ export function ProgressStatusBadge({ status }: { status: ProgressStatus }) {
 
 export function RewardStatusBadge({ status }: { status: RewardStatus }) {
   return <Badge label={REWARD_STATUS_LABEL_JA[status]} tone={REWARD_STATUS_TONE[status]} />;
+}
+
+const OUTCOME_STATUS_TONE: Record<OutcomeStatus, Tone> = {
+  NOT_REPORTED: "neutral",
+  AWAITING_ADVERTISER: "warning",
+  APPROVED: "success",
+  DEEMED_APPROVED: "success",
+  REJECTED: "danger",
+  VOIDED: "danger",
+};
+
+export function OutcomeStatusBadge({ status }: { status: OutcomeStatus }) {
+  return <Badge label={OUTCOME_STATUS_LABEL_JA[status]} tone={OUTCOME_STATUS_TONE[status]} />;
+}
+
+/** 汎用(任意の文言・色) */
+export function ToneBadge({ label, tone }: { label: string; tone: Tone }) {
+  return <Badge label={label} tone={tone} />;
 }
 
 export function BoolBadge({ value, trueLabel, falseLabel }: { value: boolean; trueLabel: string; falseLabel: string }) {

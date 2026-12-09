@@ -47,7 +47,7 @@ export function CompanyForm({ initial, submitLabel, onSubmit }: CompanyFormProps
         <Field label="担当者名" hint="任意">
           <Input maxLength={60} value={values.contactName} onChange={(e) => set("contactName", e.target.value)} />
         </Field>
-        <Field label="担当者メール" hint="任意">
+        <Field label="担当者メール" hint="成果確認の依頼メール（パートナーから成果報告があったとき等）の送信先です">
           <Input
             type="email"
             maxLength={120}

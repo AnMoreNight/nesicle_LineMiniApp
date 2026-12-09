@@ -41,46 +41,125 @@ enum BankAccountType {
   CHECKING
 }
 
-/// 紹介者への振込申請の状態
+/// 報酬の支払記録の状態。PENDING は旧方式(パートナーの振込申請)で、まだ支払っていないもの。
+/// 毎月の支払(scheduledDate あり)は支払った時点で PAID として記録する。
 enum PayoutRequestStatus {
   PENDING
   PAID
 }
 
-/// 報酬の受取方法。初期リリースは銀行振込のみだが、将来的に PayPay ポイントや
-/// デジタルギフト等を追加できるよう、値を増やすだけで対応できる形にしておく。
+/// 報酬の受取方法。パートナーがあらかじめ登録する(銀行振込またはデジタルギフト)。
 enum PayoutMethod {
   BANK_TRANSFER
+  DIGITAL_GIFT
+}
+
+/// 成果の確認状況(広告主向け利用規約 第7条第2項)。成果は、広告主の報告・承認、または
+/// 承認期限までに回答がない場合のみなし承認で確定する。パートナーの成果報告は任意。
+enum OutcomeStatus {
+  // まだ誰からも成果の報告がない
+  NOT_REPORTED
+  // パートナーから成果報告があり、広告主の承認待ち(承認期限を過ぎるとみなし承認)
+  AWAITING_ADVERTISER
+  // 広告主が成果を報告・承認した(運営が広告主に代わって記録した場合を含む)
+  APPROVED
+  // 承認期限までに広告主の承認・否認がなく、承認したものとみなした
+  DEEMED_APPROVED
+  // 広告主が承認しなかった(否認)、またはキャンセル・成果条件未達を報告した(成果未達)
+  REJECTED
+  // 運営が成果を取り消した(規約違反等。パートナー向け利用規約 第7条第6項)
+  VOIDED
+}
+
+/// 成果発生前の進捗の回答(広告主・パートナー)。回答後も変更できる。
+enum ProgressAnswer {
+  // 成果発生済み(成果発生日を入力)
+  OUTCOME_OCCURRED
+  // 実施予定日確定(実施予定日を入力)
+  SCHEDULED
+  // 日程調整中・進行中
+  IN_PROGRESS
+  // キャンセル・成果条件未達(理由を入力)
+  CANCELLED
+  // 現在の状況が分からない(パートナーのみ)
+  UNKNOWN
+}
+
+/// 成果報酬の決め方(案件ごと)
+enum RewardType {
+  // 固定金額
+  FIXED
+  // 算定対象の金額(売上金額・契約金額等)に対する割合
+  PERCENTAGE
+}
+
+/// 割合報酬の算定対象の金額が、税込か税別か
+enum BaseTaxMode {
+  TAX_INCLUDED
+  TAX_EXCLUDED
+}
+
+/// 重複申込の判定(同じ案件で、電話番号またはメールアドレスが一致する申込)
+enum DuplicateStatus {
+  // 重複候補(運営の確認待ち)
+  CANDIDATE
+  // 重複と判定(最初の有効な申込を優先し、この申込は対象外)
+  CONFIRMED
+  // 重複ではないと判定
+  DISMISSED
+}
+
+/// 報酬の追加・返還
+enum AdjustmentType {
+  // 後から確定した追加報酬(広告主向け利用規約 第7条第13項)
+  ADDITIONAL
+  // 規約違反等による返還(パートナー向け利用規約 第7条第6項)
+  CLAWBACK
+}
+
+enum AdjustmentStatus {
+  // 未精算(追加報酬は未払い、返還は未返還)
+  OPEN
+  // 精算済み(追加報酬は支払済み、返還は返還済み・支払と相殺済み)
+  SETTLED
+  // 取り消し
+  CANCELLED
 }
 
 /// LINEユーザー情報 (紹介者としてログインした人物)
 model User {
-  id          String   @id @default(cuid())
-  lineUserId  String   @unique
+  id          String    @id @default(cuid())
+  lineUserId  String    @unique
   displayName String
   pictureUrl  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  // 退会した日時。退会中は紹介URLが使えない。もう一度ログインすると再登録(同意からやり直し)になる。
+  withdrawnAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  referrerProfile     ReferrerProfile?
-  referralLinks       ReferralLink[]
-  referralSelections  ReferralSelection[]
-  payoutRequests      PayoutRequest[]
+  referrerProfile    ReferrerProfile?
+  referralLinks      ReferralLink[]
+  referralSelections ReferralSelection[]
+  payoutRequests     PayoutRequest[]
 
   @@map("users")
 }
 
 /// 紹介者プロフィール
 model ReferrerProfile {
-  id         String   @id @default(cuid())
-  userId     String   @unique
-  fullName   String   @default("")
-  phone      String   @default("")
-  email      String   @default("")
-  postalCode String   @default("")
-  address    String   @default("")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  fullName     String        @default("")
+  phone        String        @default("")
+  email        String        @default("")
+  postalCode   String        @default("")
+  address      String        @default("")
+  // 報酬の受取方法。null なら未登録(以前から口座を登録している方は銀行振込として扱う)。
+  payoutMethod PayoutMethod?
+  // デジタルギフトの送付先メールアドレス
+  giftEmail    String        @default("")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   bankAccount BankAccount?
@@ -123,30 +202,58 @@ model Company {
 
 /// 案件
 model Case {
-  id                String     @id @default(cuid())
-  companyId         String
-  title             String
-  category          String
-  area              String
-  summary           String
-  description       String
-  eligibilityNotes  String     @default("")
-  ineligibleNotes   String     @default("")
-  rewardTimingNotes String     @default("")
-  rewardLabel       String
-  rewardAmount      Int
+  id                    String       @id @default(cuid())
+  companyId             String
+  title                 String
+  category              String
+  area                  String
+  summary               String
+  description           String
+  eligibilityNotes      String       @default("")
+  ineligibleNotes       String       @default("")
+  rewardTimingNotes     String       @default("")
+  rewardLabel           String
+  // 固定金額の報酬額(税込)。割合報酬の案件では使わない(0)。
+  rewardAmount          Int
+  // 報酬の決め方: 固定金額 / 算定対象の金額に対する割合
+  rewardType            RewardType   @default(FIXED)
+  // 割合報酬の率(0.01%単位。10% = 1000、2.5% = 250)
+  rewardRateBp          Int?
+  // 割合報酬の算定対象(売上金額・契約金額・買取金額・仲介手数料 等)
+  rewardBaseLabel       String       @default("")
+  // 算定対象の金額が税込か税別か
+  rewardBaseTaxMode     BaseTaxMode?
+  // 成果発生前の進捗確認(自動通知)。日数はすべて案件ごとに設定する。
+  // 申込から何日後に最初の進捗確認を送るか
+  progressCheckDays     Int          @default(3)
+  // 回答がないときに何日後に再通知するか(パートナーのキャンセル報告の確認も同じ日数)
+  unansweredRecheckDays Int          @default(3)
+  // 「日程調整中・進行中」の回答から何日後に再通知するか
+  inProgressRecheckDays Int          @default(7)
+  // 「現在の状況が分からない」の回答から何日後に再通知するか
+  unknownRecheckDays    Int          @default(7)
+  // 回答がないまま再通知する上限回数。超えたら自動通知を止め、長期未確定として管理する
+  maxRechecks           Int          @default(3)
   // 紹介URLを受け取った方(申込者)向けの表示。上の title/description 等は紹介者向けの文面
   // (報酬額などを含む)なので、紹介先の画面・申込完了メールにはこちらを使う。空なら汎用文面。
-  landingTitle       String    @default("")
-  landingDescription String    @default("")
+  landingTitle          String       @default("")
+  landingDescription    String       @default("")
   // 提供会社のWebサイトURL。アプリ(紹介者の案件詳細・紹介先の画面)に出すかどうかは案件ごとに選べる(showProviderUrl)。
-  providerUrl        String    @default("")
-  showProviderUrl    Boolean   @default(false)
-  status            CaseStatus @default(DRAFT)
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
+  providerUrl           String       @default("")
+  showProviderUrl       Boolean      @default(false)
+  // 紹介URLの「詳細」(取引条件。フリーランス法 第3条の明示事項)に表示する項目。
+  // 掲載終了日: 広告主と合意した掲載の終わり。④「役務の提供を受ける期日」の終わりとして表示する。
+  listingEndDate        DateTime?    @db.Date
+  // 検査を完了する期日: ⑥に表示する文面(例: 紹介した方が引っ越しを完了した日から3日経過した日)。空なら標準の文面。
+  inspectionDeadline    String       @default("")
+  // 広告主の承認期限(成果発生日から何日以内)。過ぎても承認・否認がなければみなし承認になる。
+  // 広告主向け利用規約 第7条第2項の原則は3日(個別契約で別の定めがあれば変更する)。
+  approvalDays          Int          @default(3)
+  status                CaseStatus   @default(DRAFT)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
 
-  company            Company              @relation(fields: [companyId], references: [id])
+  company            Company             @relation(fields: [companyId], references: [id])
   referralLinkCases  ReferralLinkCase[]
   applications       Application[]
   referralSelections ReferralSelection[]
@@ -198,18 +305,18 @@ model ReferralLinkCase {
 
 /// 紹介された申込者 (1回の申込フォーム送信 = 1レコード。複数案件に同時申込しても1件)
 model Applicant {
-  id         String   @id @default(cuid())
+  id            String    @id @default(cuid())
   // 申込者に案内するお問い合わせ番号の連番 (表示は formatInquiryNumber で "OP-000123" 形式)
-  inquiryNumber Int   @unique @default(autoincrement())
-  fullName   String
+  inquiryNumber Int       @unique @default(autoincrement())
+  fullName      String
   // 申込フォームでは聞かなくなった項目。以前の申込のデータを残すため列は任意(null可)で保持する。
-  birthDate  DateTime?
-  postalCode String   @default("")
-  address    String
-  phone      String
-  email      String
-  notes      String   @default("")
-  createdAt  DateTime @default(now())
+  birthDate     DateTime?
+  postalCode    String    @default("")
+  address       String
+  phone         String
+  email         String
+  notes         String    @default("")
+  createdAt     DateTime  @default(now())
 
   applications Application[]
 
@@ -218,49 +325,178 @@ model Applicant {
 
 /// 申込レコード (申込者 × 案件 で1件。進捗・成果・報酬・支払状況を保持)
 model Application {
-  id               String         @id @default(cuid())
-  applicantId      String
-  caseId           String
-  referralLinkId   String
-  progressStatus   ProgressStatus @default(APPLIED)
-  rewardStatus     RewardStatus   @default(UNCONFIRMED)
-  rewardAmount     Int?
-  ineligibleReason String?
-  internalNotes    String         @default("")
+  id                    String         @id @default(cuid())
+  applicantId           String
+  caseId                String
+  referralLinkId        String
+  progressStatus        ProgressStatus @default(APPLIED)
+  rewardStatus          RewardStatus   @default(UNCONFIRMED)
+  rewardAmount          Int?
+  ineligibleReason      String?
+  internalNotes         String         @default("")
   // 同じ申込(Applicant)内での連番。お問い合わせ番号は申込ごとの番号 + この連番 ("OP-000123-2")
   // で、案件ごとに企業・進捗が別になるため1件ずつ固有の番号にする。
-  inquirySeq       Int            @default(1)
-  // 紹介者(パートナー)がワンタッチで行う「完了報告」の日時。これ自体は報酬確定を意味せず、
-  // 運営が掲載企業へ成果確認を行うきっかけとなるシグナル。null なら未報告。
-  referrerReportedAt DateTime?
-  // この申込の報酬がどの振込申請にまとめられたか。null ならまだ未申請。
-  payoutRequestId  String?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  inquirySeq            Int            @default(1)
+  // パートナー(紹介者)による成果報告の日時(任意)。報告があると広告主に成果の確認を依頼する。null なら未報告。
+  referrerReportedAt    DateTime?
+  // パートナーが成果報告で申告した成果発生日
+  referrerOutcomeDate   DateTime?      @db.Date
+  // 成果の確認状況(広告主向け利用規約 第7条第2項)
+  outcomeStatus         OutcomeStatus  @default(NOT_REPORTED)
+  // 成果発生日(成果条件を達成した日)。月末締めの基準。広告主の報告、みなし承認ではパートナーの申告、または運営の入力。
+  outcomeDate           DateTime?      @db.Date
+  // 承認期限。この日が終わるまでに広告主の承認・否認がなければみなし承認。null なら自動ではみなし承認にしない。
+  approvalDeadline      DateTime?      @db.Date
+  // 広告主が承認・否認した日時(運営が代わりに記録した場合は、広告主から連絡を受けた日時)
+  advertiserRespondedAt DateTime?
+  // 広告主の回答の経路: "page"(成果確認ページ) / "admin"(運営が代わりに記録)
+  advertiserResponseVia String         @default("")
+  // 成果確定日時(承認、またはみなし承認が成立した日時)
+  outcomeConfirmedAt    DateTime?
+  // 広告主に成果の確認を依頼するメールを最後に送った日時
+  advertiserNotifiedAt  DateTime?
+  // 広告主向け成果確認ページのURLに入れる推測できない文字列
+  advertiserToken       String?        @unique
+  // 広告主からこの成果報酬の入金を確認した日時(成果発生日の月末締め・翌月20日払い)
+  advertiserPaidAt      DateTime?
+  // この申込の報酬を支払った記録(旧方式では振込申請)。null ならまだ支払っていない。
+  payoutRequestId       String?
 
-  applicant     Applicant      @relation(fields: [applicantId], references: [id])
-  case          Case           @relation(fields: [caseId], references: [id])
-  referralLink  ReferralLink   @relation(fields: [referralLinkId], references: [id])
-  payoutRequest PayoutRequest? @relation(fields: [payoutRequestId], references: [id])
+  // ---- 成果発生前の進捗(広告主・パートナーそれぞれの最新の回答。回答の履歴は ApplicationEvent) ----
+  advertiserProgress      ProgressAnswer?
+  advertiserProgressAt    DateTime?
+  advertiserScheduledDate DateTime?       @db.Date
+  // 広告主が回答したキャンセル・成果条件未達の理由
+  advertiserReason        String          @default("")
+  partnerProgress         ProgressAnswer?
+  partnerProgressAt       DateTime?
+  partnerScheduledDate    DateTime?       @db.Date
+  partnerReason           String          @default("")
+
+  // ---- 進捗確認の自動通知 ----
+  // 次に進捗確認(または金額入力のお願い)を送る日時。null なら予定なし。
+  nextCheckAt         DateTime?
+  // 送った進捗確認の回数(初回 + 再通知)
+  checkCount          Int       @default(0)
+  // 回答がないまま続けて送った回数(回答があれば 0 に戻る)
+  unansweredStreak    Int       @default(0)
+  lastCheckAt         DateTime?
+  // 自動通知を止めた日時と理由("LONG_UNANSWERED": 長期未回答 / "ADMIN": 運営が停止)
+  checksStoppedAt     DateTime?
+  checksStoppedReason String    @default("")
+
+  // ---- 要確認(広告主とパートナーの報告が食い違う等。自動の確定処理と支払を止める) ----
+  needsReview       Boolean   @default(false)
+  needsReviewReason String    @default("")
+  needsReviewAt     DateTime?
+
+  // ---- 割合報酬 ----
+  // 広告主(または運営)が入力した算定対象の金額
+  rewardBaseAmount    Int?
+  // 計算に使った率(0.01%単位)。案件の率を後で変えても、この申込の計算は変わらない
+  rewardRateBpApplied Int?
+
+  // ---- 支払 ----
+  // 支払の留保(規約違反の疑い等)。null でなければ支払の対象から外す
+  paymentHoldReason        String?
+  // 運営が設定した支払予定日(広告主からの入金待ちの後など)
+  scheduledPaymentDate     DateTime? @db.Date
+  // 「広告主からの入金待ち(支払予定日は未定)」をパートナーに知らせた日時
+  paymentWaitingNotifiedAt DateTime?
+  // 追加請求の期日(広告主の支払期日を過ぎてから判明した成果を、別に請求するとき)
+  extraBillingDueDate      DateTime? @db.Date
+
+  // ---- 重複申込 ----
+  // 同じ案件で、電話番号またはメールアドレスが一致した最初の有効な申込
+  duplicateOfId   String?
+  duplicateStatus DuplicateStatus?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  applicant     Applicant          @relation(fields: [applicantId], references: [id])
+  case          Case               @relation(fields: [caseId], references: [id])
+  referralLink  ReferralLink       @relation(fields: [referralLinkId], references: [id])
+  payoutRequest PayoutRequest?     @relation(fields: [payoutRequestId], references: [id])
+  duplicateOf   Application?       @relation("DuplicateOf", fields: [duplicateOfId], references: [id])
+  duplicates    Application[]      @relation("DuplicateOf")
+  events        ApplicationEvent[]
+  adjustments   RewardAdjustment[]
 
   @@unique([applicantId, inquirySeq])
+  @@index([nextCheckAt])
   @@map("applications")
 }
 
-/// 紹介者からの報酬受取申請。完了報告 + 運営側の成果確認が完了し報酬が確定した申込だけを
-/// まとめて申請できる。受取方法(method)は今は銀行振込のみだが、将来 PayPay ポイントや
-/// デジタルギフト等を追加しやすいよう enum で持たせてある。
-model PayoutRequest {
-  id          String              @id @default(cuid())
-  userId      String
-  amount      Int
-  method      PayoutMethod        @default(BANK_TRANSFER)
-  status      PayoutRequestStatus @default(PENDING)
-  requestedAt DateTime            @default(now())
-  paidAt      DateTime?
+/// 申込の履歴(報告・回答とその変更、自動通知、運営の操作、金額の変更など)。管理画面の履歴に表示する。
+model ApplicationEvent {
+  id            String   @id @default(cuid())
+  applicationId String
+  createdAt     DateTime @default(now())
+  // 誰が: "PARTNER" / "ADVERTISER" / "ADMIN" / "SYSTEM"
+  actor         String
+  // 運営の操作の場合の管理者名
+  actorName     String   @default("")
+  // 種類(PROGRESS / OUTCOME / NOTIFICATION / ADMIN / AMOUNT / PAYMENT / DUPLICATE ...)
+  type          String
+  // 管理画面に表示する説明
+  message       String
+  data          Json?
 
-  user         User          @relation(fields: [userId], references: [id])
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+  @@map("application_events")
+}
+
+/// 報酬の追加(後から確定した追加報酬)と返還(規約違反等)
+model RewardAdjustment {
+  id                   String           @id @default(cuid())
+  applicationId        String
+  type                 AdjustmentType
+  // 金額(正の値)
+  amount               Int
+  reason               String
+  status               AdjustmentStatus @default(OPEN)
+  createdAt            DateTime         @default(now())
+  createdBy            String           @default("")
+  // 追加報酬: 広告主への請求の期日と入金確認、パートナーへの支払予定日
+  billingDueDate       DateTime?        @db.Date
+  advertiserPaidAt     DateTime?
+  scheduledPaymentDate DateTime?        @db.Date
+  // 返還: 次回の支払と相殺する
+  offsetPending        Boolean          @default(false)
+  // 精算: 追加報酬を支払った記録、または返還を相殺した支払の記録
+  payoutRequestId      String?
+  settledAt            DateTime?
+  // "PAID"(追加報酬を支払った) / "RETURNED"(返還を受けた) / "OFFSET"(支払と相殺した)
+  settledVia           String           @default("")
+
+  application   Application    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  payoutRequest PayoutRequest? @relation(fields: [payoutRequestId], references: [id])
+
+  @@map("reward_adjustments")
+}
+
+/// パートナーへの報酬の支払記録。支払日ごとに、そのパートナーの支払対象(成果報酬・追加報酬、相殺する返還)を
+/// 合算して支払い、支払った時点で1件作る。scheduledDate が null のものは旧方式(パートナーの振込申請)の記録。
+model PayoutRequest {
+  id            String              @id @default(cuid())
+  userId        String
+  // 支払額(成果報酬 + 追加報酬 - 相殺した返還)
+  amount        Int
+  method        PayoutMethod        @default(BANK_TRANSFER)
+  status        PayoutRequestStatus @default(PENDING)
+  requestedAt   DateTime            @default(now())
+  paidAt        DateTime?
+  // 支払予定日(毎月の支払)。null なら旧方式の振込申請。
+  scheduledDate DateTime?           @db.Date
+  // 支払った時点の受取先(口座、またはデジタルギフトの送付先メールアドレス)
+  destination   String              @default("")
+
+  user         User               @relation(fields: [userId], references: [id])
   applications Application[]
+  adjustments  RewardAdjustment[]
 
   @@map("payout_requests")
 }

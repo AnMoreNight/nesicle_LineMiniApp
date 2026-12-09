@@ -139,9 +139,14 @@ async function main() {
       description: "首都圏の戸建て・マンションを対象に、無料査定と売却サポートを提供します。",
       eligibilityNotes: "首都圏(東京・神奈川・千葉・埼玉)に物件をお持ちの方が対象です。",
       ineligibleNotes: "既に他社と専任媒介契約中の物件は対象外です。",
-      rewardTimingNotes: "媒介契約の締結をもって報酬が確定します。",
-      rewardLabel: "50,000円〜",
-      rewardAmount: 50000,
+      rewardTimingNotes: "物件の売買契約の成立をもって成果とします。",
+      // 割合報酬のデモ: 仲介手数料(税別)の10%
+      rewardLabel: "仲介手数料の10%",
+      rewardAmount: 0,
+      rewardType: "PERCENTAGE",
+      rewardRateBp: 1000,
+      rewardBaseLabel: "仲介手数料",
+      rewardBaseTaxMode: "TAX_EXCLUDED",
       status: "PUBLISHED",
     },
   });
@@ -180,6 +185,7 @@ async function main() {
       email: "miyamoto.sakura@example.com",
       postalCode: "150-0001",
       address: "東京都渋谷区神宮前1-1-1",
+      payoutMethod: "BANK_TRANSFER",
     },
   });
   await prisma.bankAccount.upsert({
@@ -202,6 +208,11 @@ async function main() {
       version: "1.0",
     },
   });
+
+  // 成果発生日のデモ値(DATE型なので UTC 0時)。先月15日・先々月10日
+  const now = new Date();
+  const dayOfMonthsAgo = (monthsAgo: number, day: number) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, day));
 
   // --- Referral links + applications for the demo referrer, spanning every status ---
   const link1 = await prisma.referralLink.create({
@@ -264,6 +275,12 @@ async function main() {
       progressStatus: "CONTRACTED",
       rewardStatus: "CONFIRMED",
       rewardAmount: 20000,
+      // 広告主が承認した成果(先月発生 → 今月末に支払予定)
+      outcomeStatus: "APPROVED",
+      outcomeDate: dayOfMonthsAgo(1, 15),
+      advertiserRespondedAt: dayOfMonthsAgo(1, 16),
+      advertiserResponseVia: "admin",
+      outcomeConfirmedAt: dayOfMonthsAgo(1, 16),
     },
   });
   await prisma.application.create({
@@ -308,6 +325,19 @@ async function main() {
       email: "takahashi.minoru@example.com",
     },
   });
+  // 先々月に発生し、広告主の入金を確認して先月末に支払済みの成果
+  const paidRecord = await prisma.payoutRequest.create({
+    data: {
+      userId: demoUser.id,
+      amount: 60000,
+      method: "BANK_TRANSFER",
+      status: "PAID",
+      requestedAt: dayOfMonthsAgo(0, 1),
+      paidAt: dayOfMonthsAgo(0, 1),
+      scheduledDate: dayOfMonthsAgo(0, 1),
+      destination: "みずほ銀行 渋谷支店 普通 1234567 ミヤモト サクラ",
+    },
+  });
   await prisma.application.create({
     data: {
       applicantId: takahashi.id,
@@ -316,6 +346,13 @@ async function main() {
       progressStatus: "CONTRACTED",
       rewardStatus: "PAID",
       rewardAmount: 60000,
+      outcomeStatus: "APPROVED",
+      outcomeDate: dayOfMonthsAgo(2, 10),
+      advertiserRespondedAt: dayOfMonthsAgo(2, 11),
+      advertiserResponseVia: "admin",
+      outcomeConfirmedAt: dayOfMonthsAgo(2, 11),
+      advertiserPaidAt: dayOfMonthsAgo(1, 20),
+      payoutRequestId: paidRecord.id,
     },
   });
 

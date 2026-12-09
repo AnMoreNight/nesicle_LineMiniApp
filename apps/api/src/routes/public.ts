@@ -2,7 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma, type Applicant, type Prisma } from "@nesicle/db";
 import {
+  addDays,
   formatInquiryNumber,
+  jstAt,
+  jstDate as jstYmd,
   type ApplyResultDto,
   type ReferralLandingDto,
   type ReturningApplicantDto,
@@ -14,6 +17,10 @@ import { buildApplicationReceivedEmail } from "../lib/applicationEmail.js";
 import { isActiveApplication, normalizeEmail, normalizePhone, planApplications } from "../lib/applicantIdentity.js";
 import { clearApplicantCookie, readApplicantCookie, setApplicantCookie } from "../lib/applicantCookie.js";
 import { applicantHasAgreed, recordApplicantConsent } from "../lib/consent.js";
+import { isCaseOpen } from "../lib/caseAvailability.js";
+import { detectDuplicates } from "../lib/duplicates.js";
+import { logEvent } from "../lib/events.js";
+import { CHECK_HOUR } from "../lib/tracking.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -133,8 +140,16 @@ async function createApplications(
 
   const toCreate = planned.filter((p) => !p.alreadyApplied);
   if (toCreate.length > 0) {
+    // 進捗確認の自動通知: 申込から案件ごとの日数(既定3日)後の10時に、成果の報告がなければ最初の確認を送る
+    const receivedDay = jstYmd(receivedAt);
     await tx.application.createMany({
-      data: toCreate.map((p) => ({ applicantId, caseId: p.case.id, referralLinkId, inquirySeq: p.seq })),
+      data: toCreate.map((p) => ({
+        applicantId,
+        caseId: p.case.id,
+        referralLinkId,
+        inquirySeq: p.seq,
+        nextCheckAt: jstAt(addDays(receivedDay, p.case.progressCheckDays), CHECK_HOUR),
+      })),
     });
   }
   return { applicant, planned };
@@ -153,7 +168,12 @@ export default async function publicRoutes(app: FastifyInstance) {
     if (!link) {
       return reply.code(404).send({ error: "紹介URLが見つかりません。" });
     }
-    const publishedCases = link.cases.map((rc) => rc.case).filter((c) => c.status === "PUBLISHED");
+    // 退会したパートナーの紹介URLは使えない
+    if (link.referrer.withdrawnAt) {
+      return reply.code(410).send({ error: "この紹介URLは現在ご利用いただけません。" });
+    }
+    // 停止中・掲載終了日を過ぎた案件は表示しない
+    const publishedCases = link.cases.map((rc) => rc.case).filter((c) => isCaseOpen(c));
     if (publishedCases.length === 0) {
       return reply.code(410).send({ error: "この紹介URLの案件は現在受付を停止しています。" });
     }
@@ -199,12 +219,16 @@ export default async function publicRoutes(app: FastifyInstance) {
 
     const link = await prisma.referralLink.findUnique({
       where: { code },
-      include: { cases: { include: { case: { include: { company: true } } } } },
+      include: { referrer: true, cases: { include: { case: { include: { company: true } } } } },
     });
     if (!link) {
       return reply.code(404).send({ error: "紹介URLが見つかりません。" });
     }
-    const bundledCases = new Map(link.cases.map((rc) => [rc.caseId, rc.case]));
+    if (link.referrer.withdrawnAt) {
+      return reply.code(410).send({ error: "この紹介URLは現在ご利用いただけません。" });
+    }
+    // 申し込めるのは、紹介URLの案件のうち公開中で掲載終了日を過ぎていないものだけ
+    const bundledCases = new Map(link.cases.filter((rc) => isCaseOpen(rc.case)).map((rc) => [rc.caseId, rc.case]));
     // 選択順の並びをDB登録・メール・レスポンスで共通に使う。
     const selectedCases = [...new Set(parsed.data.caseIds)]
       .filter((id) => bundledCases.has(id))
@@ -239,6 +263,19 @@ export default async function publicRoutes(app: FastifyInstance) {
 
     // この端末の目印を付け直す(有効期限を延ばす)
     setApplicantCookie(reply, applicant.id);
+
+    // 新しく作った申込: 履歴の最初の記録と、重複申込の判定(同じ案件で電話番号またはメールアドレスが一致)
+    const newSeqs = planned.filter((p) => !p.alreadyApplied).map((p) => p.seq);
+    if (newSeqs.length > 0) {
+      const created = await prisma.application.findMany({
+        where: { applicantId: applicant.id, inquirySeq: { in: newSeqs } },
+        select: { id: true },
+      });
+      for (const c of created) {
+        await logEvent(c.id, { actor: "SYSTEM", type: "APPLICATION", message: "申込を受け付け(紹介URLから)" });
+      }
+      await detectDuplicates(created.map((c) => c.id)).catch((err) => request.log.error(err, "duplicate detection failed"));
+    }
 
     const items = planned.map((p) => ({
       inquiryNumber: formatInquiryNumber(applicant.inquiryNumber, p.seq),

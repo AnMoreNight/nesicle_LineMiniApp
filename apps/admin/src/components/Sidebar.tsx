@@ -6,11 +6,13 @@ import { usePathname } from "next/navigation";
 const NAV_ITEMS = [
   { href: "/", label: "ダッシュボード" },
   { href: "/applications", label: "申込管理" },
+  { href: "/outcomes", label: "成果確認" },
   { href: "/cases", label: "案件管理" },
   { href: "/companies", label: "掲載企業" },
   { href: "/referrers", label: "紹介者" },
   { href: "/applicants", label: "応募者" },
-  { href: "/payouts", label: "振込申請" },
+  { href: "/advertiser-payments", label: "広告主入金" },
+  { href: "/payouts", label: "パートナー支払" },
 ];
 
 export function Sidebar() {

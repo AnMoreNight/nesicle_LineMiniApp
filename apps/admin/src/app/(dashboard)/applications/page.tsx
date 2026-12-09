@@ -10,7 +10,7 @@ import {
 } from "@nesicle/shared";
 import { api, apiUrl, ApiError } from "@/lib/api";
 import { formatDate, formatYen } from "@/lib/format";
-import { ProgressStatusBadge, RewardStatusBadge } from "@/components/StatusBadge";
+import { ProgressStatusBadge, RewardStatusBadge, ToneBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState, Input, LinkButton, LoadingState, PageHeader, Select } from "@/components/ui";
 import { ApplicationDrawer } from "@/components/ApplicationDrawer";
 import type { ApplicationListItem, CaseWithCompany, ReferrerListItem } from "@/types/admin";
@@ -119,9 +119,9 @@ export default function ApplicationsPage() {
           ))}
         </Select>
         <Select value={reported} onChange={(e) => setReported(e.target.value)} className="w-auto">
-          <option value="">完了報告: すべて</option>
-          <option value="yes">完了報告あり</option>
-          <option value="no">完了報告なし</option>
+          <option value="">パートナーの成果報告: すべて</option>
+          <option value="yes">成果報告あり</option>
+          <option value="no">成果報告なし</option>
         </Select>
         <Input
           placeholder="申込者名・お問い合わせ番号・紹介URLで検索"
@@ -162,7 +162,11 @@ export default function ApplicationsPage() {
                   </td>
                   <td className="px-4 py-3 font-medium text-ink">
                     {a.applicant.fullName}
-                    {a.referrerReportedAt ? (
+                    {a.outcomeStatus === "AWAITING_ADVERTISER" ? (
+                      <span className="ml-1.5 rounded-sm bg-warning-soft px-1.5 py-0.5 text-xs font-bold text-warning">
+                        広告主確認待ち
+                      </span>
+                    ) : a.referrerReportedAt ? (
                       <span className="ml-1.5 rounded-sm bg-info-soft px-1.5 py-0.5 text-xs font-bold text-info">
                         報告済
                       </span>
@@ -178,11 +182,27 @@ export default function ApplicationsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <ProgressStatusBadge status={a.progressStatus} />
+                    {a.needsReview ? (
+                      <div className="mt-1">
+                        <ToneBadge label="要確認" tone="danger" />
+                      </div>
+                    ) : null}
+                    {a.duplicateStatus === "CANDIDATE" ? (
+                      <div className="mt-1">
+                        <ToneBadge label="重複候補" tone="danger" />
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">
                     <RewardStatusBadge status={a.rewardStatus} />
                   </td>
-                  <td className="px-4 py-3 text-money">{formatYen(a.rewardAmount)}</td>
+                  <td className="px-4 py-3 text-money">
+                    {a.rewardStatus === "CONFIRMED" && a.rewardAmount === null ? (
+                      <span className="text-xs text-warning">金額未確定</span>
+                    ) : (
+                      formatYen(a.rewardAmount)
+                    )}
+                  </td>
                   <td className="px-4 py-3">{formatDate(a.createdAt)}</td>
                 </tr>
               ))}

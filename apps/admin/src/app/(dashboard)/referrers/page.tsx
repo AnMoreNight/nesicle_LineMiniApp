@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, apiUrl, ApiError } from "@/lib/api";
 import { formatDate, formatYen } from "@/lib/format";
-import { BoolBadge } from "@/components/StatusBadge";
+import { PAYOUT_METHOD_LABEL_JA } from "@nesicle/shared";
+import { ToneBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState, LinkButton, LoadingState, PageHeader } from "@/components/ui";
 import type { ReferrerListItem } from "@/types/admin";
 
@@ -40,7 +41,7 @@ export default function ReferrersPage() {
                 <th className="px-4 py-3 font-medium">LINE表示名</th>
                 <th className="px-4 py-3 font-medium">氏名</th>
                 <th className="px-4 py-3 font-medium">連絡先</th>
-                <th className="px-4 py-3 font-medium">口座登録</th>
+                <th className="px-4 py-3 font-medium">受取方法</th>
                 <th className="px-4 py-3 font-medium">紹介URL数</th>
                 <th className="px-4 py-3 font-medium">申込件数</th>
                 <th className="px-4 py-3 font-medium">確定報酬</th>
@@ -55,6 +56,11 @@ export default function ReferrersPage() {
                     <Link href={`/referrers/${r.id}`} className="font-medium text-primary hover:underline">
                       {r.displayName}
                     </Link>
+                    {r.withdrawnAt ? (
+                      <div className="mt-1">
+                        <ToneBadge label={`退会済み(${formatDate(r.withdrawnAt)})`} tone="neutral" />
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">{r.fullName || "-"}</td>
                   <td className="px-4 py-3">
@@ -62,7 +68,12 @@ export default function ReferrersPage() {
                     <div className="text-ink-muted">{r.phone || ""}</div>
                   </td>
                   <td className="px-4 py-3">
-                    <BoolBadge value={r.hasBankAccount} trueLabel="登録済み" falseLabel="未登録" />
+                    {/* 古いAPIは payoutMethod を返さない(口座の有無で代わりに判断する) */}
+                    {(r.payoutMethod ?? (r.hasBankAccount ? "BANK_TRANSFER" : null)) ? (
+                      <ToneBadge label={PAYOUT_METHOD_LABEL_JA[(r.payoutMethod ?? "BANK_TRANSFER")]} tone="success" />
+                    ) : (
+                      <ToneBadge label="未登録" tone="neutral" />
+                    )}
                   </td>
                   <td className="px-4 py-3">{r.linkCount}</td>
                   <td className="px-4 py-3">{r.applicationCount}</td>

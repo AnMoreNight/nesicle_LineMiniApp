@@ -7,6 +7,8 @@ declare module "fastify" {
   interface FastifyRequest {
     referrerUserId: string;
     adminId: string;
+    // 操作した管理者の表示名(履歴に残す)
+    adminName: string;
   }
 }
 
@@ -62,6 +64,7 @@ export async function requireAdmin(request: FastifyRequest, reply: FastifyReply)
       return reply.code(401).send({ error: "管理者ログインが必要です。" });
     }
     request.adminId = admin.id;
+    request.adminName = admin.displayName;
   } catch {
     return reply.code(401).send({ error: "管理者ログインが必要です。" });
   }

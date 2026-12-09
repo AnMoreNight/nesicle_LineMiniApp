@@ -1,12 +1,15 @@
 "use client";
 
-import type { ReferralLinkDto } from "@nesicle/shared";
+import { describeReward, type ReferralLinkDto } from "@nesicle/shared";
 import { TRANSACTION_TERMS } from "@/lib/transactionTerms";
 
 const dateJa = (iso: string) =>
   new Date(iso).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "long", day: "numeric" });
 
-const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
+// 日付だけの値(YYYY-MM-DD)。端末のタイムゾーンで日付がずれないよう UTC で組み立てて表示する。
+const dateOnlyJa = (ymd: string) =>
+  new Date(`${ymd}T00:00:00Z`).toLocaleDateString("ja-JP", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" });
+
 
 function Item({ no, label, children }: { no: string; label: string; children: React.ReactNode }) {
   return (
@@ -78,18 +81,30 @@ export function TransactionTermsSheet({ link, onClose }: { link: ReferralLinkDto
               ))}
             </Item>
 
+            {/* ④ 期間の終わりは案件ごとの掲載終了日(管理画面で設定) */}
             <Item no="④" label="給付を受領または役務の提供を受ける期日">
-              <p>
-                {issuedOn}から、{TRANSACTION_TERMS.servicePeriodEnd}
-              </p>
+              {cases.map((c) => (
+                <p key={c.id}>
+                  {multi && <span className="font-bold">{c.title}: </span>}
+                  {issuedOn}から
+                  {c.listingEndDate ? `${dateOnlyJa(c.listingEndDate)}（掲載終了日）` : TRANSACTION_TERMS.servicePeriodEndUnset}まで
+                </p>
+              ))}
+              <p className="text-xs text-ink-muted">※{TRANSACTION_TERMS.servicePeriodDeleted}</p>
             </Item>
 
             <Item no="⑤" label="給付を受領または役務の提供を受ける場所">
               <p>{TRANSACTION_TERMS.servicePlace}</p>
             </Item>
 
+            {/* ⑥ 案件ごとに管理画面で設定。未設定なら標準の期日 */}
             <Item no="⑥" label="給付の内容について検査する場合は、検査を完了する期日">
-              <p>{TRANSACTION_TERMS.inspectionDeadline}</p>
+              {cases.map((c) => (
+                <p key={c.id}>
+                  {multi && <span className="font-bold">{c.title}: </span>}
+                  {c.inspectionDeadline?.trim() || TRANSACTION_TERMS.defaultInspectionDeadline(c.approvalDays)}
+                </p>
+              ))}
             </Item>
 
             <Item no="⑦" label="報酬の額および支払期日">
@@ -97,7 +112,8 @@ export function TransactionTermsSheet({ link, onClose }: { link: ReferralLinkDto
               {cases.map((c) => (
                 <p key={c.id}>
                   {multi && <span className="font-bold">{c.title}: </span>}
-                  {yen(c.rewardAmount)}（{TRANSACTION_TERMS.rewardTax}）
+                  {/* 固定金額は「15,000円(税込)」、割合は「仲介手数料(税別)の10%(1円未満切り捨て、税込)」 */}
+                  {describeReward(c)}
                 </p>
               ))}
               <Sub>支払期日</Sub>
@@ -105,8 +121,10 @@ export function TransactionTermsSheet({ link, onClose }: { link: ReferralLinkDto
             </Item>
 
             <Item no="⑧" label="金銭以外の方法で報酬を支払う場合は、支払方法に関すること">
-              <p>{TRANSACTION_TERMS.paymentMethod}</p>
-              <p>{TRANSACTION_TERMS.transferFee}</p>
+              {/* 初期リリースは銀行振込のみ(デジタルギフトに対応したら、その支払方法を記載する) */}
+              {(link.digitalGiftEnabled === false ? TRANSACTION_TERMS.paymentMethodsBankOnly : TRANSACTION_TERMS.paymentMethods).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
             </Item>
           </div>
         </div>

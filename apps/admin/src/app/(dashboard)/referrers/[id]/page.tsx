@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { BANK_ACCOUNT_TYPE_LABEL_JA } from "@nesicle/shared";
+import { BANK_ACCOUNT_TYPE_LABEL_JA, PAYOUT_METHOD_LABEL_JA } from "@nesicle/shared";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatYen } from "@/lib/format";
 import { Card, EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui";
@@ -63,11 +63,25 @@ export default function ReferrerDetailPage() {
             <Row label="郵便番号" value={profile?.postalCode || "-"} />
             <Row label="住所" value={profile?.address || "-"} />
             <Row label="登録日" value={formatDate(referrer.createdAt)} />
+            {referrer.withdrawnAt ? (
+              <Row label="退会" value={`退会済み(${formatDate(referrer.withdrawnAt)})。氏名・連絡先・口座は削除済みです`} />
+            ) : null}
           </dl>
         </Card>
 
         <Card>
-          <h2 className="mb-4 text-base font-bold text-ink">振込先口座</h2>
+          <h2 className="mb-4 text-base font-bold text-ink">報酬の受取方法</h2>
+          <dl className="mb-3 space-y-2 text-sm">
+            <Row
+              label="受取方法"
+              value={
+                (profile?.payoutMethod ?? (bankAccount ? "BANK_TRANSFER" : null))
+                  ? PAYOUT_METHOD_LABEL_JA[profile?.payoutMethod ?? "BANK_TRANSFER"]
+                  : "未登録"
+              }
+            />
+            {profile?.payoutMethod === "DIGITAL_GIFT" ? <Row label="ギフトの送付先" value={profile.giftEmail || "-"} /> : null}
+          </dl>
           {bankAccount ? (
             <dl className="space-y-2 text-sm">
               <Row label="銀行名" value={bankAccount.bankName} />

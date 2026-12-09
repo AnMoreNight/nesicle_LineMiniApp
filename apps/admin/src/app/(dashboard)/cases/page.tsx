@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CASE_STATUS_LABEL_JA, type CaseStatus } from "@nesicle/shared";
 import { api, ApiError } from "@/lib/api";
-import { formatYen } from "@/lib/format";
+import { formatDateOnly, formatYen } from "@/lib/format";
 import { CaseStatusBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState, LoadingState, PageHeader, LinkButton, Select } from "@/components/ui";
 import type { CaseWithCompany } from "@/types/admin";
@@ -75,6 +75,7 @@ export default function CasesPage() {
                 <th className="px-4 py-3 font-medium">カテゴリ</th>
                 <th className="px-4 py-3 font-medium">エリア</th>
                 <th className="px-4 py-3 font-medium">報酬</th>
+                <th className="px-4 py-3 font-medium">掲載終了日</th>
                 <th className="px-4 py-3 font-medium">ステータス</th>
               </tr>
             </thead>
@@ -90,6 +91,14 @@ export default function CasesPage() {
                   <td className="px-4 py-3">{c.category}</td>
                   <td className="px-4 py-3">{c.area}</td>
                   <td className="px-4 py-3 text-money">{c.rewardLabel || formatYen(c.rewardAmount)}</td>
+                  <td className="px-4 py-3">
+                    {/* 未設定の案件は、紹介URLの取引条件④の終わりが日付で示せないため目立たせる */}
+                    {c.listingEndDate ? (
+                      formatDateOnly(c.listingEndDate)
+                    ) : (
+                      <span className="font-medium text-danger">未設定</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <CaseStatusBadge status={c.status} />
                   </td>

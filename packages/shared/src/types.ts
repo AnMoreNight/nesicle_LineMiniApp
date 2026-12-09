@@ -1,4 +1,16 @@
-import type { CaseStatus, ProgressStatus, RewardStatus, BankAccountType, PayoutRequestStatus, PayoutMethod } from "./enums";
+import type {
+  CaseStatus,
+  ProgressStatus,
+  RewardStatus,
+  BankAccountType,
+  PayoutRequestStatus,
+  PayoutMethod,
+  OutcomeStatus,
+  ProgressAnswer,
+  RewardType,
+  BaseTaxMode,
+  AdjustmentStatus,
+} from "./enums";
 
 export interface CaseSummaryDto {
   id: string;
@@ -10,6 +22,12 @@ export interface CaseSummaryDto {
   rewardAmount: number;
   status: CaseStatus;
   companyName: string;
+  // 報酬の決め方(固定金額 / 割合)。古いAPIは返さないため任意
+  rewardType?: RewardType;
+  // 割合報酬: 率(0.01%単位。10% = 1000)・算定対象・算定対象の金額の税込/税別。固定金額なら率は null
+  rewardRateBp?: number | null;
+  rewardBaseLabel?: string;
+  rewardBaseTaxMode?: BaseTaxMode | null;
 }
 
 export interface CaseDetailDto extends CaseSummaryDto {
@@ -27,6 +45,13 @@ export interface ReferralLinkCaseDto extends CaseSummaryDto {
   eligibilityNotes: string;
   ineligibleNotes: string;
   rewardTimingNotes: string;
+  // 掲載終了日 (YYYY-MM-DD)。取引条件④の期間の終わり。未設定なら null。
+  listingEndDate: string | null;
+  // 検査を完了する期日(取引条件⑥)。空なら標準の文面(成果発生日から approvalDays 日経過した日)を表示する。
+  inspectionDeadline: string;
+  // 以下は古いAPIは返さないため任意
+  // 広告主の承認期限(日数)
+  approvalDays?: number;
 }
 
 export interface ReferralLinkDto {
@@ -37,6 +62,8 @@ export interface ReferralLinkDto {
   cases: ReferralLinkCaseDto[];
   // 取引条件に記載する紹介者(受託者)の名称。プロフィールの氏名、未登録ならLINEの表示名。
   referrerName: string;
+  // デジタルギフトでの支払に対応しているか(取引条件⑧の記載が変わる)。古いAPIは返さないため任意
+  digitalGiftEnabled?: boolean;
 }
 
 export interface ReferrerApplicationDto {
@@ -49,8 +76,61 @@ export interface ReferrerApplicationDto {
   referredAt: string;
   updatedAt: string;
   ineligibleReason: string | null;
-  // 紹介者自身による「完了報告」日時。null なら未報告。
+  // パートナー自身による成果報告(任意)の日時。null なら未報告。
   referrerReportedAt: string | null;
+  // 以下は古いAPIは返さないため任意
+  // パートナーが成果報告で申告した成果発生日 (YYYY-MM-DD)
+  referrerOutcomeDate?: string | null;
+  outcomeStatus?: OutcomeStatus;
+  // 成果発生日 (YYYY-MM-DD)。成果が確定すると入る
+  outcomeDate?: string | null;
+  // 広告主の承認期限 (YYYY-MM-DD)。この日が終わるまでに回答がなければみなし承認
+  approvalDeadline?: string | null;
+  // 確定済み・未払いの報酬の支払予定日 (YYYY-MM-DD)。未定なら null
+  scheduledPaymentDate?: string | null;
+  // 広告主からの入金待ち(支払予定日は未定)
+  paymentWaiting?: boolean;
+  // 進捗の回答(パートナー自身・広告主の最新の回答)
+  partnerProgress?: ProgressAnswer | null;
+  partnerProgressAt?: string | null;
+  partnerScheduledDate?: string | null;
+  partnerReason?: string;
+  advertiserProgress?: ProgressAnswer | null;
+  advertiserScheduledDate?: string | null;
+  // 進捗確認への回答をお願いしている(アプリを開いたときに表示する)
+  needsPartnerAnswer?: boolean;
+  // 今パートナーが回答できる選択肢
+  allowedAnswers?: ProgressAnswer[];
+  // 報告が食い違う等で、運営が確認中
+  underReview?: boolean;
+  rewardType?: RewardType;
+  // 割合報酬で、成果は確定したが報酬額が未確定(広告主からの金額の報告待ち)
+  rewardAmountPending?: boolean;
+  // 後から確定した追加報酬
+  additionalRewards?: Array<{ amount: number; reason: string; paid: boolean }>;
+}
+
+// 進捗の回答(パートナー・広告主)。成果発生済み・実施予定日確定は日付、キャンセルは理由が必要。
+// baseAmount は割合報酬の案件で、広告主が成果発生を報告するときの算定対象の金額。
+export interface ProgressAnswerPayload {
+  answer: ProgressAnswer;
+  date?: string;
+  reason?: string;
+  baseAmount?: number;
+}
+
+// パートナーの成果報告。成果発生日を省くと報告した日。
+export interface ReportOutcomePayload {
+  outcomeDate?: string;
+}
+
+// 支払予定日ごとにまとめた、確定済み・未払いの報酬(同じ日の支払は合算する)
+export interface ScheduledPaymentDto {
+  scheduledDate: string;
+  amount: number;
+  count: number;
+  // 対象の成果発生月 ("YYYY-MM")
+  closingMonths: string[];
 }
 
 export interface RewardsSummaryDto {
@@ -59,8 +139,19 @@ export interface RewardsSummaryDto {
   paidTotal: number;
   lifetimeTotal: number;
   hasBankAccount: boolean;
-  // 完了報告 + 運営側の成果確認が完了し報酬が確定していて、まだ振込申請されていない報酬額
-  payoutEligibleTotal: number;
+  // 以下は古いAPIは返さないため任意
+  // 登録済みの報酬の受取方法。null なら未登録
+  payoutMethod?: PayoutMethod | null;
+  scheduledPayments?: ScheduledPaymentDto[];
+  // 確定済みだが成果発生日が未設定で、支払予定日をまだ決められない報酬(運営が確認中)
+  unscheduledTotal?: number;
+  // 広告主からの入金待ちで、支払予定日が未定の報酬
+  waitingTotal?: number;
+  waitingCount?: number;
+  // 割合報酬で、報酬額が未確定の成果の件数
+  amountPendingCount?: number;
+  // 返還をお願いしている報酬
+  clawbacks?: Array<{ amount: number; reason: string; status: AdjustmentStatus }>;
 }
 
 export interface PayoutRequestApplicationSummary {
@@ -68,6 +159,7 @@ export interface PayoutRequestApplicationSummary {
   rewardAmount: number | null;
 }
 
+// 報酬の支払記録(毎月の支払。旧方式の振込申請を含む)
 export interface PayoutRequestDto {
   id: string;
   amount: number;
@@ -75,7 +167,75 @@ export interface PayoutRequestDto {
   status: PayoutRequestStatus;
   requestedAt: string;
   paidAt: string | null;
+  // 支払予定日 (YYYY-MM-DD)。null なら旧方式の振込申請
+  scheduledDate?: string | null;
+  // 対象の成果発生月 ("YYYY-MM")
+  months?: string[];
   applications: PayoutRequestApplicationSummary[];
+}
+
+// 報酬の受取方法(マイページで登録)
+export interface PayoutMethodDto {
+  method: PayoutMethod | null;
+  bankAccount: BankAccountDto | null;
+  giftEmail: string;
+  // プロフィールのメールアドレス(デジタルギフトの送付先の初期値)
+  profileEmail: string;
+  // 今選べる受取方法(初期リリースは銀行振込のみ)。古いAPIは返さないため任意
+  availableMethods?: PayoutMethod[];
+}
+
+export type PayoutMethodPayload =
+  | { method: "BANK_TRANSFER"; bankAccount: BankAccountDto }
+  | { method: "DIGITAL_GIFT"; giftEmail: string };
+
+// 退会できるか(未確定の成果・未払いの報酬・未返還の報酬がある間は退会できない)
+export interface WithdrawalStatusDto {
+  canWithdraw: boolean;
+  blockers: Array<{ kind: "UNCONFIRMED_OUTCOMES" | "UNPAID_REWARDS" | "OPEN_CLAWBACKS"; count: number }>;
+}
+
+// 広告主向けの成果確認ページ(メールのリンクから開く。ログインなし)
+export interface AdvertiserOutcomeDto {
+  inquiryNumber: string;
+  caseTitle: string;
+  companyName: string;
+  applicantName: string;
+  appliedOn: string;
+  outcomeStatus: OutcomeStatus;
+  // 対象外になった申込(回答は受け付けない)
+  ineligible: boolean;
+  approvalDays: number;
+  referrerReportedAt: string | null;
+  referrerOutcomeDate: string | null;
+  approvalDeadline: string | null;
+  outcomeDate: string | null;
+  respondedAt: string | null;
+  rejectReason: string | null;
+  // 回答できる成果発生日の範囲 (YYYY-MM-DD)
+  minOutcomeDate: string;
+  maxOutcomeDate: string;
+  // 以下は古いAPIは返さないため任意
+  // 広告主の最新の進捗の回答
+  advertiserProgress?: ProgressAnswer | null;
+  advertiserScheduledDate?: string | null;
+  advertiserReason?: string;
+  // パートナーからキャンセルの報告があり、広告主の確認を待っている
+  partnerCancelled?: boolean;
+  partnerReason?: string;
+  // 今回答できる選択肢
+  allowedAnswers?: ProgressAnswer[];
+  // 報告が食い違う等で、運営が確認中
+  underReview?: boolean;
+  // 割合報酬
+  rewardType?: RewardType;
+  rewardRateBp?: number | null;
+  rewardBaseLabel?: string;
+  rewardBaseTaxMode?: BaseTaxMode | null;
+  rewardBaseAmount?: number | null;
+  rewardAmount?: number | null;
+  // 成果は確定したが、算定対象の金額の入力を待っている
+  amountPending?: boolean;
 }
 
 export interface ReferrerProfileDto {

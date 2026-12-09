@@ -27,6 +27,10 @@ export const env = {
   // Amazon SES による申込者向けメール。MAIL_FROM が未設定の間は送信せずログ出力のみ。
   // 認証情報は AWS SDK の標準どおり AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY から読む。
   mailFrom: process.env.MAIL_FROM ?? "",
+  // ローカルの動作確認用: MAIL_FROM が未設定でも、メールを「送れた」ものとして扱う(ログに出すだけ)。本番では無効。
+  mailDevSink: process.env.MAIL_DEV_SINK === "true",
+  // デジタルギフトでの支払に対応するか。初期リリースは銀行振込のみ(false)。提携先が決まったら true にする。
+  digitalGiftEnabled: process.env.DIGITAL_GIFT_ENABLED === "true",
   awsRegion: process.env.AWS_REGION ?? "ap-northeast-1",
   publicLiffAppUrl: process.env.PUBLIC_LIFF_APP_URL ?? "http://localhost:3000",
   corsOrigins: (process.env.CORS_ORIGINS ?? "http://localhost:3000")

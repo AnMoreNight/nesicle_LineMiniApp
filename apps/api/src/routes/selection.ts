@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@nesicle/db";
 import { requireAgreedReferrer } from "../lib/auth.js";
 import { serializeCaseSummary } from "../lib/serialize.js";
+import { isCaseOpen, openCaseWhere } from "../lib/caseAvailability.js";
 
 const addSchema = z.object({
   caseId: z.string().min(1),
@@ -18,7 +19,8 @@ async function loadSelection(userId: string) {
     include: { case: { include: { company: true } } },
     orderBy: { createdAt: "asc" },
   });
-  return rows.map((row) => serializeCaseSummary(row.case));
+  // 掲載終了日を過ぎた・停止した案件は選択中から外して表示する
+  return rows.filter((row) => isCaseOpen(row.case)).map((row) => serializeCaseSummary(row.case));
 }
 
 export default async function selectionRoutes(app: FastifyInstance) {
@@ -31,7 +33,7 @@ export default async function selectionRoutes(app: FastifyInstance) {
     if (!parsed.success) {
       return reply.code(400).send({ error: "入力内容を確認してください。" });
     }
-    const targetCase = await prisma.case.findFirst({ where: { id: parsed.data.caseId, status: "PUBLISHED" } });
+    const targetCase = await prisma.case.findFirst({ where: { id: parsed.data.caseId, ...openCaseWhere() } });
     if (!targetCase) {
       return reply.code(400).send({ error: "選択された案件が見つかりません。" });
     }

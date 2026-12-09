@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { CaseDetailDto } from "@nesicle/shared";
+import { formatRateBp, type CaseDetailDto } from "@nesicle/shared";
 import { PageHeader } from "@/components/PageHeader";
 import { ExternalLink } from "@/components/ExternalLink";
-import { MoneyText } from "@/components/MoneyText";
+import { RewardText, rewardBaseText } from "@/components/RewardText";
 import { PageSpinner } from "@/components/Spinner";
 import { useApiGet } from "@/lib/useApiGet";
 import { btnPrimary, card } from "@/lib/ui";
@@ -47,8 +47,12 @@ export default function CaseDetailPage() {
 
         <div className={card}>
           <p className="text-sm text-ink-muted">紹介報酬</p>
-          <MoneyText amount={c.rewardAmount} className="text-3xl" />
-          <span className="ml-1 text-sm font-bold text-money">({c.rewardLabel})</span>
+          <RewardText item={c} className="text-3xl" />
+          {c.rewardType === "PERCENTAGE" && c.rewardRateBp ? (
+            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+              広告主が報告する{rewardBaseText(c)}の金額に{formatRateBp(c.rewardRateBp)}%を掛けた額です(1円未満切り捨て、税込)。
+            </p>
+          ) : null}
         </div>
 
         <section className="space-y-2">

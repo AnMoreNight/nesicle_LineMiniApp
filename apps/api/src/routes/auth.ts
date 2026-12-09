@@ -11,9 +11,10 @@ import { verifyLineIdToken } from "../lib/liffVerify.js";
 const COOKIE_OPTIONS = cookieOptions(60 * 60 * 24 * 30, env.crossSiteCookies);
 
 async function upsertReferrerUser(lineUserId: string, displayName: string, pictureUrl?: string | null) {
+  // 退会した方がもう一度ログインしたら再登録(同意の記録は退会時に消しているため、同意からやり直し)
   const user = await prisma.user.upsert({
     where: { lineUserId },
-    update: { displayName, pictureUrl: pictureUrl ?? undefined },
+    update: { displayName, pictureUrl: pictureUrl ?? undefined, withdrawnAt: null },
     create: { lineUserId, displayName, pictureUrl: pictureUrl ?? null },
   });
   await prisma.referrerProfile.upsert({

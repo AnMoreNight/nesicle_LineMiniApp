@@ -12,6 +12,8 @@ import payoutsRoutes from "./routes/payouts.js";
 import profileRoutes from "./routes/profile.js";
 import consentRoutes from "./routes/consent.js";
 import publicRoutes from "./routes/public.js";
+import advertiserOutcomeRoutes from "./routes/advertiserOutcome.js";
+import withdrawalRoutes from "./routes/withdrawal.js";
 import adminAuthRoutes from "./routes/admin/auth.js";
 import adminCompaniesRoutes from "./routes/admin/companies.js";
 import adminCasesRoutes from "./routes/admin/cases.js";
@@ -20,6 +22,7 @@ import adminApplicantsRoutes from "./routes/admin/applicants.js";
 import adminApplicationsRoutes from "./routes/admin/applications.js";
 import adminPayoutsRoutes from "./routes/admin/payouts.js";
 import adminStatsRoutes from "./routes/admin/stats.js";
+import adminAdvertiserPaymentsRoutes from "./routes/admin/advertiserPayments.js";
 
 export async function buildApp() {
   const app = Fastify({ logger: true });
@@ -42,6 +45,8 @@ export async function buildApp() {
   await app.register(profileRoutes);
   await app.register(consentRoutes);
   await app.register(publicRoutes);
+  await app.register(advertiserOutcomeRoutes);
+  await app.register(withdrawalRoutes);
 
   await app.register(adminAuthRoutes);
   await app.register(adminCompaniesRoutes);
@@ -51,6 +56,7 @@ export async function buildApp() {
   await app.register(adminApplicationsRoutes);
   await app.register(adminPayoutsRoutes);
   await app.register(adminStatsRoutes);
+  await app.register(adminAdvertiserPaymentsRoutes);
 
   return app;
 }
