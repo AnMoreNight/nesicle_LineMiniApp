@@ -63,6 +63,12 @@ body {
   min-height: 100dvh;
 }
 
+/* 画面の上に重ねるシート(利用規約のポップアップ)の高さ。dvh 非対応のブラウザでは vh */
+.sheet-tall {
+  height: 92vh;
+  height: 92dvh;
+}
+
 @supports (padding: max(0px)) {
   .safe-bottom {
     padding-bottom: max(env(safe-area-inset-bottom), 0px);

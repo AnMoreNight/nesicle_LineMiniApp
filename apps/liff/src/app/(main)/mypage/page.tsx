@@ -1,14 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PayoutMethodDto, ReferrerProfileDto } from "@nesicle/shared";
 import { BANK_ACCOUNT_TYPE_LABEL_JA, PAYOUT_METHOD_LABEL_JA } from "@nesicle/shared";
 import { TopBar } from "@/components/TopBar";
 import { IconChevronRight } from "@/components/icons";
-import { ExternalLink } from "@/components/ExternalLink";
+import { LegalDocSheet } from "@/components/LegalDocSheet";
 import { OperatorInfo } from "@/components/OperatorInfo";
-import { LEGAL_URLS } from "@/lib/legal";
+import type { LegalDoc } from "@/lib/viewedDocs";
 import { useApiGet } from "@/lib/useApiGet";
 import { useSession } from "@/lib/session";
 import { card } from "@/lib/ui";
@@ -41,6 +42,8 @@ export default function MyPage() {
   const { data: profile } = useApiGet<ReferrerProfileDto>("/api/me/profile");
   const { data: payout } = useApiGet<PayoutMethodDto>("/api/me/payout-method");
   const { data: consent } = useApiGet<{ agreed: boolean }>("/api/me/consent");
+  // 利用規約・プライバシーポリシーは、同意画面と同じポップアップで表示する
+  const [openDoc, setOpenDoc] = useState<LegalDoc | null>(null);
 
   return (
     <div>
@@ -60,12 +63,12 @@ export default function MyPage() {
             </Link>
           )}
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-3 text-sm">
-            <ExternalLink href={LEGAL_URLS.terms} unstyled className="inline-flex items-start gap-1 font-bold text-primary">
+            <button type="button" onClick={() => setOpenDoc("terms")} className="font-bold text-primary">
               利用規約を見る
-            </ExternalLink>
-            <ExternalLink href={LEGAL_URLS.privacy} unstyled className="inline-flex items-start gap-1 font-bold text-primary">
+            </button>
+            <button type="button" onClick={() => setOpenDoc("privacy")} className="font-bold text-primary">
               プライバシーポリシーを見る
-            </ExternalLink>
+            </button>
           </div>
         </div>
 
@@ -86,6 +89,8 @@ export default function MyPage() {
 
         <OperatorInfo className="pt-2" />
       </main>
+
+      {openDoc && <LegalDocSheet doc={openDoc} onClose={() => setOpenDoc(null)} />}
     </div>
   );
 }

@@ -6,11 +6,10 @@ import type { RegisterApplicantPayload, ReturningApplicantDto } from "@nesicle/s
 import { PageHeader } from "@/components/PageHeader";
 import { PageSpinner } from "@/components/Spinner";
 import { IconCheckCircle } from "@/components/icons";
-import { ExternalLink } from "@/components/ExternalLink";
+import { LegalDocRows, LegalDocSheet } from "@/components/LegalDocSheet";
 import { OperatorInfo } from "@/components/OperatorInfo";
-import { LEGAL_URLS } from "@/lib/legal";
 import { useApiGet } from "@/lib/useApiGet";
-import { useViewedDocs } from "@/lib/viewedDocs";
+import { useViewedDocs, type LegalDoc } from "@/lib/viewedDocs";
 import { markJustRegistered } from "@/lib/referralFlow";
 import { api, ApiError } from "@/lib/api";
 import { btnPrimary, inputBase, label as labelClass } from "@/lib/ui";
@@ -54,8 +53,9 @@ export default function RegisterPage() {
   const [form, setForm] = useState<Contact>(initialDraft ?? EMPTY);
   const [saved, setSaved] = useState<ReturningApplicantDto | null>(null);
   const [checked, setChecked] = useState(false);
-  // 利用規約・プライバシーポリシーの両方を開くまで、同意のチェックはできない
+  // 利用規約・プライバシーポリシーの両方を開くまで、同意のチェックはできない(ポップアップで開いて閉じると「確認済み」)
   const legal = useViewedDocs("register-viewed");
+  const [openDoc, setOpenDoc] = useState<LegalDoc | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -212,50 +212,32 @@ export default function RegisterPage() {
           <p className="flex items-start gap-2 text-sm text-ink-muted">
             <IconCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success" />
             <span>
-              <ExternalLink href={LEGAL_URLS.terms} unstyled icon={false} className="font-bold text-primary underline">
+              <button type="button" onClick={() => setOpenDoc("terms")} className="font-bold text-primary underline">
                 利用規約
-              </ExternalLink>
+              </button>
               および
-              <ExternalLink href={LEGAL_URLS.privacy} unstyled icon={false} className="font-bold text-primary underline">
+              <button type="button" onClick={() => setOpenDoc("privacy")} className="font-bold text-primary underline">
                 プライバシーポリシー
-              </ExternalLink>
+              </button>
               には、同意いただいています。
             </span>
           </p>
         ) : (
-          <label className="flex items-start gap-2 text-sm text-ink-muted">
-            <input
-              type="checkbox"
-              className="mt-0.5 disabled:opacity-40"
-              checked={agreed}
-              disabled={!legal.bothViewed}
-              onChange={(e) => setChecked(e.target.checked)}
-            />
-            <span>
-              {/* 運営会社のWebサイトの正式版を新しいタブで開く。このタブ(入力中のフォーム)はそのまま残り、
-                  履歴も増えないため完了画面の×で閉じられる。 */}
-              <ExternalLink
-                href={LEGAL_URLS.terms}
-                onOpen={() => legal.markViewed("terms")}
-                unstyled
-                icon={false}
-                className="font-bold text-primary underline"
-              >
-                利用規約
-              </ExternalLink>
-              および
-              <ExternalLink
-                href={LEGAL_URLS.privacy}
-                onOpen={() => legal.markViewed("privacy")}
-                unstyled
-                icon={false}
-                className="font-bold text-primary underline"
-              >
-                プライバシーポリシー
-              </ExternalLink>
-              に同意します
-            </span>
-          </label>
+          // 運営会社のWebサイトの正式版を、この画面の上にポップアップで表示する(入力中のフォームはそのまま)。
+          // パートナーの初回の同意画面(/agree)と同じ形。
+          <div className="space-y-3">
+            <LegalDocRows viewed={legal.viewed} onOpen={setOpenDoc} />
+            <label className="flex items-start gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                className="mt-0.5 disabled:opacity-40"
+                checked={agreed}
+                disabled={!legal.bothViewed}
+                onChange={(e) => setChecked(e.target.checked)}
+              />
+              利用規約およびプライバシーポリシーに同意します
+            </label>
+          </div>
         )}
 
         {error && <p className="text-sm font-bold text-danger">{error}</p>}
@@ -266,6 +248,17 @@ export default function RegisterPage() {
       </form>
 
       <OperatorInfo className="mt-2 px-5" />
+
+      {openDoc && (
+        <LegalDocSheet
+          doc={openDoc}
+          onClose={() => {
+            // 同意済みの方が見返した場合は、記録しても影響はない
+            legal.markViewed(openDoc);
+            setOpenDoc(null);
+          }}
+        />
+      )}
     </div>
   );
 }

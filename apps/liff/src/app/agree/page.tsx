@@ -5,12 +5,10 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { api, ApiError } from "@/lib/api";
 import { PageSpinner } from "@/components/Spinner";
-import { ExternalLink } from "@/components/ExternalLink";
-import { IconExternal } from "@/components/icons";
+import { LegalDocRows, LegalDocSheet } from "@/components/LegalDocSheet";
 import { OperatorInfo } from "@/components/OperatorInfo";
-import { btnPrimary, card } from "@/lib/ui";
+import { btnPrimary } from "@/lib/ui";
 import { useViewedDocs, type LegalDoc } from "@/lib/viewedDocs";
-import { LEGAL_URLS } from "@/lib/legal";
 import clsx from "clsx";
 
 // 利用規約・プライバシーポリシーへの同意画面。同意するまでは、紹介URLの発行・コピーを含む
@@ -19,8 +17,9 @@ export default function AgreePage() {
   const { user, loading, refresh } = useSession();
   const router = useRouter();
   const [checked, setChecked] = useState(false);
-  // 利用規約・プライバシーポリシーの両方を開くまで、同意のチェックはできない
+  // 利用規約・プライバシーポリシーの両方を開くまで、同意のチェックはできない(ポップアップで開いて閉じると「確認済み」)
   const legal = useViewedDocs("agree-viewed");
+  const [openDoc, setOpenDoc] = useState<LegalDoc | null>(null);
   const agreed = checked && legal.bothViewed;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,30 +55,8 @@ export default function AgreePage() {
         内容をご確認のうえ、同意してください。
       </p>
 
-      <div className={clsx(card, "mt-6 divide-y divide-border !p-0")}>
-        {(
-          [
-            ["terms", LEGAL_URLS.terms, "利用規約"],
-            ["privacy", LEGAL_URLS.privacy, "プライバシーポリシー"],
-          ] as [LegalDoc, string, string][]
-        ).map(([doc, href, title]) => (
-          // 運営会社のWebサイトの正式版を、この画面を残したまま開く
-          <ExternalLink
-            key={doc}
-            href={href}
-            onOpen={() => legal.markViewed(doc)}
-            unstyled
-            icon={false}
-            className="flex items-center justify-between px-4 py-3.5 text-base font-bold"
-          >
-            {title}
-            <span className="flex items-center gap-1.5">
-              {legal.viewed[doc] && <span className="text-xs font-bold text-success">確認済み</span>}
-              <IconExternal className="h-4 w-4 text-ink-muted" />
-            </span>
-          </ExternalLink>
-        ))}
-      </div>
+      {/* 運営会社のWebサイトの正式版を、この画面の上にポップアップで表示する */}
+      <LegalDocRows viewed={legal.viewed} onOpen={setOpenDoc} className="mt-6" />
 
       <label className="mt-5 flex items-start gap-2 text-sm text-ink">
         <input
@@ -99,6 +76,16 @@ export default function AgreePage() {
       </button>
 
       <OperatorInfo className="mt-8" />
+
+      {openDoc && (
+        <LegalDocSheet
+          doc={openDoc}
+          onClose={() => {
+            legal.markViewed(openDoc);
+            setOpenDoc(null);
+          }}
+        />
+      )}
     </div>
   );
 }
