@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { CaseSummaryDto } from "@nesicle/shared";
 import { RewardText } from "./RewardText";
+import { GuideMark } from "./GuideMark";
+import { rewardGuideNos } from "@/lib/guide";
 import { card, btnSecondary } from "@/lib/ui";
 import clsx from "clsx";
 
@@ -10,13 +12,18 @@ export function CaseCard({
   showAddButton = false,
   inCart = false,
   onToggleCart,
+  detailHref,
 }: {
   item: CaseSummaryDto;
   showCheckbox?: boolean;
   showAddButton?: boolean;
   inCart?: boolean;
   onToggleCart?: (item: CaseSummaryDto) => void;
+  // 「詳細」の行き先。既定は案件詳細ページ。"#..." ならページ内の移動(プレビュー・画面イメージ)
+  detailHref?: string;
 }) {
+  const href = detailHref ?? `/cases/${item.id}`;
+  const detailClass = clsx(btnSecondary, "flex-1 !py-2 text-sm");
   return (
     <div className={clsx(card, "relative", showCheckbox && "pr-12")}>
       {showCheckbox && (
@@ -30,19 +37,35 @@ export function CaseCard({
         </label>
       )}
       <div className="flex flex-wrap gap-1.5">
-        <span className="rounded-md bg-primary-soft px-2 py-0.5 text-sm font-bold text-primary-ink">{item.category}</span>
-        <span className="rounded-md bg-surface-muted px-2 py-0.5 text-sm font-bold text-ink-muted">{item.area}</span>
+        <GuideMark no={2} inline>
+          <span className="rounded-md bg-primary-soft px-2 py-0.5 text-sm font-bold text-primary-ink">{item.category}</span>
+        </GuideMark>
+        <GuideMark no={4} inline>
+          <span className="rounded-md bg-surface-muted px-2 py-0.5 text-sm font-bold text-ink-muted">{item.area}</span>
+        </GuideMark>
       </div>
-      <p className="mt-2 text-lg font-bold leading-snug">{item.title}</p>
-      <p className="mt-1 text-base leading-relaxed text-ink-muted">{item.summary}</p>
-      <div className="mt-2.5">
-        <p className="text-xs text-ink-muted">紹介報酬</p>
-        <RewardText item={item} className="text-xl" />
-      </div>
+      <GuideMark no={3}>
+        <p className="mt-2 text-lg font-bold leading-snug">{item.title}</p>
+      </GuideMark>
+      <GuideMark no={5}>
+        <p className="mt-1 text-base leading-relaxed text-ink-muted">{item.summary}</p>
+      </GuideMark>
+      <GuideMark no={rewardGuideNos(item)}>
+        <div className="mt-2.5">
+          <p className="text-xs text-ink-muted">紹介報酬</p>
+          <RewardText item={item} className="text-xl" />
+        </div>
+      </GuideMark>
       <div className="mt-2.5 flex gap-2">
-        <Link href={`/cases/${item.id}`} className={clsx(btnSecondary, "flex-1 !py-2 text-sm")}>
-          詳細
-        </Link>
+        {href.startsWith("#") ? (
+          <a href={href} className={detailClass}>
+            詳細
+          </a>
+        ) : (
+          <Link href={href} className={detailClass}>
+            詳細
+          </Link>
+        )}
         {showAddButton ? (
           <button
             type="button"
