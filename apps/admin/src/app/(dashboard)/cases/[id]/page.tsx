@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { Button, Card, ErrorState, LoadingState, PageHeader } from "@/components/ui";
 import { CaseStatusBadge } from "@/components/StatusBadge";
 import { CaseForm } from "@/components/CaseForm";
+import { CasePreviewPanel } from "@/components/CasePreviewPanel";
 import type { CaseBase, CaseInput, CaseWithCompany, CompanyBase } from "@/types/admin";
 
 export default function CaseDetailPage() {
@@ -127,6 +128,7 @@ export default function CaseDetailPage() {
           <ErrorState message={actionError} />
         </div>
       ) : null}
+      <CasePreviewPanel caseId={caseId} />
       <Card>
         <CaseForm
           companies={companies}

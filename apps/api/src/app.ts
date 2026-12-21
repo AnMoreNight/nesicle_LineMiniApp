@@ -14,6 +14,7 @@ import consentRoutes from "./routes/consent.js";
 import publicRoutes from "./routes/public.js";
 import advertiserOutcomeRoutes from "./routes/advertiserOutcome.js";
 import withdrawalRoutes from "./routes/withdrawal.js";
+import previewRoutes from "./routes/preview.js";
 import adminAuthRoutes from "./routes/admin/auth.js";
 import adminCompaniesRoutes from "./routes/admin/companies.js";
 import adminCasesRoutes from "./routes/admin/cases.js";
@@ -47,6 +48,7 @@ export async function buildApp() {
   await app.register(publicRoutes);
   await app.register(advertiserOutcomeRoutes);
   await app.register(withdrawalRoutes);
+  await app.register(previewRoutes);
 
   await app.register(adminAuthRoutes);
   await app.register(adminCompaniesRoutes);

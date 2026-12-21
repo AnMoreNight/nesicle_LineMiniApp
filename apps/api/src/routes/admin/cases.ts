@@ -1,7 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma, Prisma } from "@nesicle/db";
+import type { CasePreviewLinkDto } from "@nesicle/shared";
+import { env } from "../../env.js";
 import { requireAdmin } from "../../lib/auth.js";
+import { signCasePreviewToken } from "../../lib/previewToken.js";
 import { refreshTracking } from "../../lib/tracking.js";
 
 const caseSchema = z.object({
@@ -129,6 +132,23 @@ export default async function adminCasesRoutes(app: FastifyInstance) {
   app.post("/api/admin/cases/:id/suspend", async (request) => {
     const { id } = request.params as { id: string };
     return prisma.case.update({ where: { id }, data: { status: "SUSPENDED" } });
+  });
+
+  // 公開前に広告主に掲載内容を確認していただくためのプレビューURL(ログイン不要・有効期限30日)。
+  // 表示するのは開いた時点の保存済みの内容なので、修正後に発行し直す必要はない。
+  app.post("/api/admin/cases/:id/preview-link", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const c = await prisma.case.findUnique({ where: { id }, select: { id: true } });
+    if (!c) {
+      return reply.code(404).send({ error: "案件が見つかりません。" });
+    }
+    const { token, expiresAt } = signCasePreviewToken(c.id);
+    const dto: CasePreviewLinkDto = {
+      url: `${env.publicLiffAppUrl}/preview/${token}`,
+      expiresAt: expiresAt.toISOString(),
+      guideUrl: `${env.publicLiffAppUrl}/guide/case-sheet`,
+    };
+    return dto;
   });
 
   app.delete("/api/admin/cases/:id", async (request, reply) => {

@@ -79,3 +79,15 @@ body {
   width: 0;
   height: 0;
 }
+
+/* 印刷(記入シートの画面イメージをPDFにするとき)は、影を付けず背景を白にする */
+@media print {
+  body,
+  .app-viewport {
+    background: #fff;
+    box-shadow: none;
+  }
+  * {
+    box-shadow: none !important;
+  }
+}

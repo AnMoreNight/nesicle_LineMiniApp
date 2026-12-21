@@ -273,6 +273,32 @@ export interface ReferralLandingDto {
   cases: ReferralLandingCaseDto[];
 }
 
+// 案件のプレビュー(公開前に、広告主に掲載内容を確認していただくページ。ログイン不要)。
+// パートナー・申込者に表示する内容を、実際の画面と同じ変換(serialize.ts)で返す。
+export interface CasePreviewDto {
+  status: CaseStatus;
+  // 掲載終了日を過ぎているか(公開中でも、紹介・申込の受付は止まっている)
+  listingEnded: boolean;
+  // このプレビューURLの有効期限
+  expiresAt: string;
+  // パートナーの案件カード・案件詳細
+  detail: CaseDetailDto;
+  // 紹介URLの「詳細」(取引条件)
+  linkCase: ReferralLinkCaseDto;
+  // 紹介URLを開いた方(申込者)の画面
+  landing: ReferralLandingCaseDto;
+  // 取引条件⑧の記載(デジタルギフトに対応しているか)
+  digitalGiftEnabled: boolean;
+}
+
+// 管理画面で発行するプレビューURL
+export interface CasePreviewLinkDto {
+  url: string;
+  expiresAt: string;
+  // 記入シートの各項目の表示箇所(画面イメージ)のページ
+  guideUrl: string;
+}
+
 export interface ApplyResultDto {
   // 今回新しく受け付けた申込の件数(すでに対応中だった案件は含まない)
   applicationCount: number;

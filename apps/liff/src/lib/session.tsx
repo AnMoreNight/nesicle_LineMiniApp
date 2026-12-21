@@ -59,7 +59,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // 広告主向けの成果確認ページ(/outcome/...、メールのリンクから開く)も同じ。
     const path = window.location.pathname;
     // 退会の完了画面(/withdrawn)も、ログインし直さない(開くと再登録になってしまうため)
-    if (path.startsWith("/r/") || path.startsWith("/outcome/") || path.startsWith("/withdrawn")) {
+    // 広告主向けの掲載内容のプレビュー(/preview/...)と、記入シートの画面イメージ(/guide/...)も同じ。
+    if (
+      path.startsWith("/r/") ||
+      path.startsWith("/outcome/") ||
+      path.startsWith("/withdrawn") ||
+      path.startsWith("/preview/") ||
+      path.startsWith("/guide/")
+    ) {
       setLoading(false);
       return;
     }
