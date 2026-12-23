@@ -58,6 +58,7 @@ export function serializeReferralLinkCase(c: CaseWithCompany): ReferralLinkCaseD
     listingEndDate: c.listingEndDate ? c.listingEndDate.toISOString().slice(0, 10) : null,
     inspectionDeadline: c.inspectionDeadline,
     approvalDays: c.approvalDays,
+    outcomePoint: c.outcomePoint,
   };
 }
 

@@ -463,7 +463,7 @@ export async function resolveReview(applicationId: string, note: string, who: Wh
 }
 
 /**
- * 割合報酬の算定対象の金額を入力・訂正する(広告主・運営)。報酬額を自動で計算する(税込、1円未満切り捨て)。
+ * 割合報酬の算定対象の金額を入力・訂正する(広告主・運営)。報酬額を自動で計算する(税込、1円未満切り上げ)。
  * 支払済みのものは変更できない(後から確定した追加分は追加報酬で記録する)。
  */
 export async function setRewardBaseAmount(applicationId: string, baseAmount: number, who: Who): Promise<number> {

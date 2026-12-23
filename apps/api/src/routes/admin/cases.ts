@@ -40,6 +40,12 @@ const caseSchema = z.object({
     .transform((v) => new Date(`${v}T00:00:00.000Z`)),
   // 取引条件⑥。空なら紹介URLの「詳細」に標準の文面を表示する。
   inspectionDeadline: z.string().trim().max(200).default(""),
+  // 取引条件⑦の支払期日「成果発生日(成果地点)が属する月の翌月末日」の成果地点。案件ごとに必ず設定する(顧問弁護士の確認による)。
+  outcomePoint: z
+    .string({ required_error: "成果地点を入力してください(例: 商品購入の決済完了日)。" })
+    .trim()
+    .min(1, "成果地点を入力してください(例: 商品購入の決済完了日)。")
+    .max(100, "成果地点は100文字以内で入力してください。"),
   // 広告主の承認期限(成果発生日から何日以内)。過ぎても回答がなければみなし承認(広告主向け利用規約 第7条第2項)。
   approvalDays: z.coerce
     .number({ invalid_type_error: "承認期限の日数を入力してください。" })

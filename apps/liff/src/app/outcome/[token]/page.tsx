@@ -87,7 +87,7 @@ function BaseAmountField({ data, value, onChange }: { data: AdvertiserOutcomeDto
         placeholder="例: 300000"
       />
       <p className="mt-1 text-xs text-ink-muted">
-        成果報酬は、この金額の{formatRateBp(rate)}%(1円未満切り捨て、税込)です。
+        成果報酬は、この金額の{formatRateBp(rate)}%(1円未満切り上げ、税込)です。
         {preview !== null && <span className="font-bold text-ink"> 成果報酬: {preview.toLocaleString("ja-JP")}円</span>}
       </p>
     </div>

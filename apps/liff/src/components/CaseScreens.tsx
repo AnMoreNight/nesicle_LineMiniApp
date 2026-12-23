@@ -64,7 +64,9 @@ export function GuideToggle({ on, onChange }: { on: boolean; onChange: (on: bool
           <GuideBadge no={3} />
           はシート「案件」、
           <GuideBadge no="企業1" />
-          はシート「掲載企業」の番号です。
+          はシート「掲載企業」、
+          <GuideBadge no="個別1" />
+          はシート「個別取引条件」の番号です。
         </span>
       </span>
     </label>

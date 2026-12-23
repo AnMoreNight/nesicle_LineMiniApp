@@ -55,6 +55,8 @@ export interface CaseBase {
   // 掲載終了日(ISO文字列。DATE型なので UTC 0時)。未設定なら null
   listingEndDate: string | null;
   inspectionDeadline: string;
+  // 成果地点(取引条件⑦の支払期日に表示)
+  outcomePoint: string;
   // 広告主の承認期限(成果発生日から何日以内)
   approvalDays: number;
   rewardType: RewardType;
@@ -98,6 +100,7 @@ export interface CaseInput {
   // YYYY-MM-DD
   listingEndDate: string;
   inspectionDeadline: string;
+  outcomePoint: string;
   approvalDays: number;
   rewardType: RewardType;
   rewardRateBp: number | null;

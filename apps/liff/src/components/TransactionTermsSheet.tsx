@@ -1,6 +1,6 @@
 "use client";
 
-import { describeReward, type ReferralLinkDto } from "@nesicle/shared";
+import { describeReward, paymentDueText, type ReferralLinkDto } from "@nesicle/shared";
 import { TRANSACTION_TERMS } from "@/lib/transactionTerms";
 import { rewardGuideNos } from "@/lib/guide";
 import { GuideMark } from "./GuideMark";
@@ -35,6 +35,8 @@ export function TransactionTermsContent({ link }: { link: ReferralLinkDto }) {
   const cases = link.cases ?? [];
   const multi = cases.length > 1;
   const issuedOn = dateJa(link.createdAt);
+  // ① 委託者は運営会社ではなく、案件の広告主(掲載企業)
+  const companies = [...new Set(cases.map((c) => c.companyName))];
 
   return (
     <>
@@ -45,7 +47,25 @@ export function TransactionTermsContent({ link }: { link: ReferralLinkDto }) {
 
       <div className="mt-3">
         <Item no="①" label="業務委託事業者および特定受託事業者の名称">
-          <p>業務委託事業者（委託者）: {TRANSACTION_TERMS.clientName}</p>
+          {companies.length === 1 && (
+            <GuideMark no="企業1">
+              <p>業務委託事業者（委託者）: {companies[0]}</p>
+            </GuideMark>
+          )}
+          {/* 案件ごとに広告主が違う紹介URLは、案件ごとに示す */}
+          {companies.length > 1 && (
+            <>
+              <p>業務委託事業者（委託者）:</p>
+              {cases.map((c) => (
+                <GuideMark key={c.id} no="企業1">
+                  <p>
+                    <span className="font-bold">{c.title}: </span>
+                    {c.companyName}
+                  </p>
+                </GuideMark>
+              ))}
+            </>
+          )}
           <p>特定受託事業者（受託者）: {link.referrerName || "ご利用者"} 様</p>
         </Item>
 
@@ -121,18 +141,27 @@ export function TransactionTermsContent({ link }: { link: ReferralLinkDto }) {
             <GuideMark key={c.id} no={rewardGuideNos(c).filter((n) => n !== 8)}>
               <p>
                 {multi && <span className="font-bold">{c.title}: </span>}
-                {/* 固定金額は「15,000円(税込)」、割合は「仲介手数料(税別)の10%(1円未満切り捨て、税込)」 */}
+                {/* 固定金額は「15,000円(税込)」、割合は「仲介手数料(税別)の10%(1円未満切り上げ、税込)」 */}
                 {describeReward(c)}
               </p>
             </GuideMark>
           ))}
           <Sub>支払期日</Sub>
-          <p>{TRANSACTION_TERMS.paymentDue}</p>
+          {/* 成果発生日の( )は案件ごとの成果地点(③の成果と合わせて管理画面で設定) */}
+          {cases.map((c) => (
+            <GuideMark key={c.id} no="個別1">
+              <p>
+                {multi && <span className="font-bold">{c.title}: </span>}
+                {paymentDueText(c.outcomePoint)}
+              </p>
+            </GuideMark>
+          ))}
+          <p className="text-xs text-ink-muted">{TRANSACTION_TERMS.paymentCondition}</p>
         </Item>
 
         <Item no="⑧" label="金銭以外の方法で報酬を支払う場合は、支払方法に関すること">
           {/* 初期リリースは銀行振込のみ(デジタルギフトに対応したら、その支払方法を記載する) */}
-          {(link.digitalGiftEnabled === false ? TRANSACTION_TERMS.paymentMethodsBankOnly : TRANSACTION_TERMS.paymentMethods).map((line) => (
+          {(link.digitalGiftEnabled === true ? TRANSACTION_TERMS.paymentMethods : TRANSACTION_TERMS.paymentMethodsBankOnly).map((line) => (
             <p key={line}>{line}</p>
           ))}
         </Item>

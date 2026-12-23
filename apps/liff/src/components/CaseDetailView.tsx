@@ -43,7 +43,7 @@ export function CaseDetailView({ c }: { c: CaseDetailDto }) {
           <RewardText item={c} className="text-3xl" />
           {c.rewardType === "PERCENTAGE" && c.rewardRateBp ? (
             <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-              広告主が報告する{rewardBaseText(c)}の金額に{formatRateBp(c.rewardRateBp)}%を掛けた額です(1円未満切り捨て、税込)。
+              広告主が報告する{rewardBaseText(c)}の金額に{formatRateBp(c.rewardRateBp)}%を掛けた額です(1円未満切り上げ、税込)。
             </p>
           ) : null}
         </div>

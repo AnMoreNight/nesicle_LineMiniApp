@@ -47,7 +47,7 @@ function PayoutMethodCard({ rewards }: { rewards: RewardsSummaryDto }) {
   if (!method) {
     return (
       <div className={clsx(card, "flex items-center justify-between gap-3 border-warning/40 bg-warning-soft")}>
-        <p className="text-sm font-bold text-warning">報酬の受け取りには、受取方法(銀行振込またはデジタルギフト)の登録が必要です</p>
+        <p className="text-sm font-bold text-warning">報酬の受け取りには、受取方法の登録が必要です</p>
         <Link href="/mypage/payout" className={clsx(btnPrimary, "shrink-0 !px-3 !py-2 text-sm")}>
           登録する
         </Link>

@@ -8,7 +8,7 @@ import { GuideBadge, GuideMark, ShowGuideNumbers, type GuideNo } from "@/compone
 import { OperatorInfo } from "@/components/OperatorInfo";
 import { card } from "@/lib/ui";
 
-// 案件情報の記入シート(Googleスプレッドシート「掲載企業」「案件」)の各項目が、アプリのどこに表示されるかの画面イメージ。
+// 案件情報の記入シート(Googleスプレッドシート「掲載企業」「案件」「個別取引条件」)の各項目が、アプリのどこに表示されるかの画面イメージ。
 // 広告主にシートと一緒に共有していただく(ログインなし)。表示内容はシートの記入例。
 // シートの項目(番号・名称)を変えたときは、ここの番号と下の表もそろえる。
 
@@ -44,6 +44,7 @@ const SAMPLE: CaseScreensData = {
     listingEndDate: "2027-03-31",
     inspectionDeadline: "紹介した方が引っ越しを完了した日から3日経過した日",
     approvalDays: 3,
+    outcomePoint: "引越し作業の完了日",
   },
   landing: {
     id: "sample",
@@ -181,7 +182,7 @@ export default function CaseSheetGuidePage() {
           ))}
         </div>
         <p className="text-xs leading-relaxed text-ink-muted">
-          シート「個別取引条件」の項目は、OPTASが管理画面に登録するときに転記します。転記先（シート「案件」のNo.13〜15・17・18、または管理画面のみの備考）は、同シートの「転記先・扱い」に記載しています。
+          シート「個別取引条件」の項目は、OPTASが管理画面に登録するときに転記します。転記先（シート「案件」のNo.13〜15・17・18、管理画面の「成果地点」、または管理画面のみの備考）は、同シートの「転記先・扱い」に記載しています。成果地点（個別No.1）は、画面Cの⑦の支払期日に表示されます。
         </p>
       </section>
 

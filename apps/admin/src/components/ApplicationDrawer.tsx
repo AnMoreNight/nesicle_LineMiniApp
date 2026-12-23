@@ -878,7 +878,7 @@ function OutcomeSection({ a, onUpdated }: { a: A; onUpdated: OnUpdated }) {
           ) : null}
           {percentage && basePreview !== null ? (
             <p className="text-xs text-ink">
-              成果報酬: {formatYen(basePreview)}({formatRateBp(rateBp)}%・1円未満切り捨て、税込)
+              成果報酬: {formatYen(basePreview)}({formatRateBp(rateBp)}%・1円未満切り上げ、税込)
             </p>
           ) : null}
           <Field label="広告主から連絡を受けた日時">
@@ -978,7 +978,7 @@ function OutcomeSection({ a, onUpdated }: { a: A; onUpdated: OnUpdated }) {
           </Field>
           {basePreview !== null ? (
             <p className="text-xs text-ink">
-              成果報酬: {formatYen(basePreview)}({formatRateBp(rateBp)}%・1円未満切り捨て、税込)
+              成果報酬: {formatYen(basePreview)}({formatRateBp(rateBp)}%・1円未満切り上げ、税込)
             </p>
           ) : null}
           <div className="flex gap-2">

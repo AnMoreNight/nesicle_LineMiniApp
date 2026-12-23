@@ -19,7 +19,7 @@ const EMPTY_BANK: BankAccountDto = {
 };
 
 const METHODS: { value: PayoutMethod; title: string; description: string }[] = [
-  { value: "BANK_TRANSFER", title: "銀行振込", description: "ご指定の口座にお振り込みします(振込手数料は当社が負担します)。" },
+  { value: "BANK_TRANSFER", title: "銀行振込", description: "ご指定の口座にお振り込みします(振込手数料は委託者及び株式会社OPTASが負担します)。" },
   { value: "DIGITAL_GIFT", title: "デジタルギフト", description: "報酬額に相当するデジタルギフト(ギフトコード等)をメールでお送りします。" },
 ];
 

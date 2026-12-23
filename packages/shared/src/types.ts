@@ -52,6 +52,8 @@ export interface ReferralLinkCaseDto extends CaseSummaryDto {
   // 以下は古いAPIは返さないため任意
   // 広告主の承認期限(日数)
   approvalDays?: number;
+  // 成果地点(成果発生日とする時点。例: 商品購入の決済完了日)。取引条件⑦の支払期日に表示する。空なら③の成果の条件を指す文面。
+  outcomePoint?: string;
 }
 
 export interface ReferralLinkDto {

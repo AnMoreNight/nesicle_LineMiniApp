@@ -151,6 +151,17 @@ export function partnerPaymentDate(closingMonth: string): string {
   return previousBusinessDay(lastDayOfMonth(nextMonth(closingMonth)));
 }
 
+// 成果地点が未入力の案件で、成果発生日の( )に入れる文面(取引条件③の成果の条件を指す)
+export const OUTCOME_POINT_FALLBACK = "③に記載の成果の条件を満たした日";
+
+/**
+ * 取引条件⑦「支払期日」の文面(顧問弁護士の確認による)。成果発生日の( )に、案件ごとの成果地点
+ * (成果発生日とする時点。例: 商品購入の決済完了日)を入れる。パートナーの紹介URLの「詳細」と管理画面の表示で共通。
+ */
+export function paymentDueText(outcomePoint?: string | null): string {
+  return `成果発生日（${outcomePoint?.trim() || OUTCOME_POINT_FALLBACK}）が属する月の翌月末日（同日が金融機関の休業日である場合は、その前営業日とします。）。`;
+}
+
 /**
  * 成果報酬の支払予定日。支払期日は自動で翌月以降にずらさない。
  * - 運営が支払予定日を設定していればその日(広告主からの入金待ちの後など)

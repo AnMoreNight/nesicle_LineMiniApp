@@ -5,6 +5,7 @@ import {
   describeReward,
   formatRateBp,
   parseRatePercent,
+  paymentDueText,
   REWARD_BASE_SUGGESTIONS,
   type BaseTaxMode,
   type RewardType,
@@ -47,6 +48,7 @@ export function CaseForm({ companies, initial, submitLabel, onSubmit }: CaseForm
     // DATE型は UTC 0時のISO文字列で届くので、日付部分(YYYY-MM-DD)だけを入力欄に入れる
     listingEndDate: initial?.listingEndDate ? initial.listingEndDate.slice(0, 10) : "",
     inspectionDeadline: initial?.inspectionDeadline ?? "",
+    outcomePoint: initial?.outcomePoint ?? "",
     approvalDays: initial?.approvalDays ?? 3,
     rewardType: initial?.rewardType ?? "FIXED",
     rewardRateBp: initial?.rewardRateBp ?? null,
@@ -231,7 +233,7 @@ export function CaseForm({ companies, initial, submitLabel, onSubmit }: CaseForm
           取引条件⑦(報酬の額)の表示: 「
           {describeReward({ ...values, rewardRateBp: percentage ? rateBp : null })}」
           {percentage
-            ? "。広告主が成果を承認するときに算定対象の金額を入力すると、成果報酬を自動で計算します(1円未満切り捨て、税込)。金額が未入力のままみなし承認になった場合は「報酬金額未確定」になり、広告主へ入力をお願いする通知を送ります。管理画面から代わりに入力することもできます。"
+            ? "。広告主が成果を承認するときに算定対象の金額を入力すると、成果報酬を自動で計算します(1円未満切り上げ、税込)。金額が未入力のままみなし承認になった場合は「報酬金額未確定」になり、広告主へ入力をお願いする通知を送ります。管理画面から代わりに入力することもできます。"
             : ""}
         </p>
       </fieldset>
@@ -292,6 +294,19 @@ export function CaseForm({ companies, initial, submitLabel, onSubmit }: CaseForm
             onChange={(e) => set("inspectionDeadline", e.target.value)}
           />
         </Field>
+        <Field
+          label="成果地点"
+          hint="成果発生日とする時点を「○○日」の形で入力してください（例: 商品購入の決済完了日、無料相談の申込完了日）。シート「個別取引条件」の成果地点を転記し、報酬支払時期に関する注記（取引条件③の成果）と合う内容にしてください"
+        >
+          <Input
+            required
+            maxLength={100}
+            placeholder="例: 引越し作業の完了日"
+            value={values.outcomePoint}
+            onChange={(e) => set("outcomePoint", e.target.value)}
+          />
+        </Field>
+        <p className="text-xs leading-relaxed text-ink-muted">取引条件⑦(支払期日)の表示: 「{paymentDueText(values.outcomePoint)}」</p>
       </fieldset>
 
       <fieldset className="space-y-4 rounded-lg border border-border p-4">

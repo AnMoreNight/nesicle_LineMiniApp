@@ -12,19 +12,20 @@ export function ShowGuideNumbers({ on, children }: { on: boolean; children: Reac
   return <GuideContext.Provider value={on}>{children}</GuideContext.Provider>;
 }
 
-// 番号: 数字はシート「案件」のNo.、"企業1" のように「企業」で始まるものはシート「掲載企業」のNo.
-export type GuideNo = number | `企業${number}`;
+// 番号: 数字はシート「案件」のNo.、"企業1" のように「企業」で始まるものはシート「掲載企業」のNo.、
+// "個別1" のように「個別」で始まるものはシート「個別取引条件」のNo.
+export type GuideNo = number | `企業${number}` | `個別${number}`;
 
 export function GuideBadge({ no }: { no: GuideNo }) {
-  const company = typeof no === "string";
+  const sheet = typeof no === "string" ? no.slice(0, 2) : "";
   return (
     <span
       className={clsx(
         "whitespace-nowrap rounded-full px-1.5 py-px text-[11px] font-bold leading-4 text-white shadow",
-        company ? "bg-blue-600" : "bg-rose-600",
+        sheet === "企業" ? "bg-blue-600" : sheet === "個別" ? "bg-emerald-600" : "bg-rose-600",
       )}
     >
-      {company ? `企業No.${no.slice(2)}` : `No.${no}`}
+      {typeof no === "string" ? `${sheet}No.${no.slice(2)}` : `No.${no}`}
     </span>
   );
 }
