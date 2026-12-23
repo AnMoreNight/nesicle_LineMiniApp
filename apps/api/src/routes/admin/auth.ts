@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@nesicle/db";
 import { env } from "../../env.js";
 import { requireAdmin } from "../../lib/auth.js";
-import { ADMIN_COOKIE, cookieOptions, signAdminToken } from "../../lib/jwt.js";
+import { ADMIN_COOKIE, clearCookieOptions, cookieOptions, signAdminToken } from "../../lib/jwt.js";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -38,7 +38,7 @@ export default async function adminAuthRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/admin/auth/logout", async (_request, reply) => {
-    reply.clearCookie(ADMIN_COOKIE, { path: "/" });
+    reply.clearCookie(ADMIN_COOKIE, clearCookieOptions(env.crossSiteCookies));
     return { ok: true };
   });
 

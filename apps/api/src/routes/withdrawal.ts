@@ -2,7 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { prisma } from "@nesicle/db";
 import type { WithdrawalStatusDto } from "@nesicle/shared";
 import { requireReferrer } from "../lib/auth.js";
-import { REFERRER_COOKIE } from "../lib/jwt.js";
+import { env } from "../env.js";
+import { REFERRER_COOKIE, clearCookieOptions } from "../lib/jwt.js";
 
 /**
  * 退会(パートナー向け利用規約 第13条第3項)。未確定の成果・未払いの報酬・未返還の報酬がある間は退会できない。
@@ -65,7 +66,7 @@ export default async function withdrawalRoutes(app: FastifyInstance) {
       prisma.referralSelection.deleteMany({ where: { userId } }),
       prisma.consentRecord.deleteMany({ where: { subjectType: "REFERRER", subjectId: userId } }),
     ]);
-    reply.clearCookie(REFERRER_COOKIE, { path: "/" });
+    reply.clearCookie(REFERRER_COOKIE, clearCookieOptions(env.crossSiteCookies));
     return { ok: true };
   });
 }

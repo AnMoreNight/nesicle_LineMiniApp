@@ -5,7 +5,7 @@ import { prisma } from "@nesicle/db";
 import { env } from "../env.js";
 import { requireReferrer } from "../lib/auth.js";
 import { hasAgreedToTerms } from "../lib/consent.js";
-import { REFERRER_COOKIE, cookieOptions, signReferrerToken } from "../lib/jwt.js";
+import { REFERRER_COOKIE, clearCookieOptions, cookieOptions, signReferrerToken } from "../lib/jwt.js";
 import { verifyLineIdToken } from "../lib/liffVerify.js";
 
 const COOKIE_OPTIONS = cookieOptions(60 * 60 * 24 * 30, env.crossSiteCookies);
@@ -77,7 +77,7 @@ export default async function authRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/auth/logout", async (_request, reply) => {
-    reply.clearCookie(REFERRER_COOKIE, { path: "/" });
+    reply.clearCookie(REFERRER_COOKIE, clearCookieOptions(env.crossSiteCookies));
     return { ok: true };
   });
 

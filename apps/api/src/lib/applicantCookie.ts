@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { env } from "../env.js";
-import { cookieOptions } from "./jwt.js";
+import { clearCookieOptions, cookieOptions } from "./jwt.js";
 
 // 申込が完了した端末に付ける「この端末で以前に申し込んだ人」の目印。中身は署名つきの応募者IDだけで、
 // 個人情報は入れない(DBの変更も不要)。次回の申込で最初に照合し、申込フォームの入力補完にも使う。
@@ -29,5 +29,5 @@ export function readApplicantCookie(request: FastifyRequest): string | null {
 }
 
 export function clearApplicantCookie(reply: FastifyReply) {
-  reply.clearCookie(APPLICANT_COOKIE, { path: "/" });
+  reply.clearCookie(APPLICANT_COOKIE, clearCookieOptions(env.crossSiteCookies));
 }

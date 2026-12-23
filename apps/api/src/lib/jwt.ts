@@ -27,6 +27,17 @@ export function cookieOptions(maxAgeSeconds: number, crossSite: boolean) {
     : { httpOnly: true, sameSite: "lax" as const, secure: false, path: "/", maxAge: maxAgeSeconds };
 }
 
+/**
+ * Attributes for clearing one of the cookies above. They must match the ones it was set with: on a
+ * cross-site deploy (staging: vercel.app calling onrender.com) the browser ignores a clearing
+ * Set-Cookie without SameSite=None; Secure, so logout and 「別の方」 left the cookie in place.
+ */
+export function clearCookieOptions(crossSite: boolean) {
+  return crossSite
+    ? { httpOnly: true, sameSite: "none" as const, secure: true, path: "/" }
+    : { httpOnly: true, sameSite: "lax" as const, secure: false, path: "/" };
+}
+
 export function signReferrerToken(payload: ReferrerTokenPayload): string {
   return jwt.sign(payload, env.jwtSecret, { expiresIn: "30d" });
 }
